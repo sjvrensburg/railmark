@@ -146,9 +146,10 @@ current one, keep following this file directly.
    haven't cleared for it, and skip it when the plain export reads well enough. **Never quote
    VLM output in a plan.** The LaTeX, Markdown tables and figure descriptions it writes are not
    the PDF's text, so they won't resolve. To mark an equation or table, quote nearby prose
-   instead, or take the quote from a plain `--export` without VLM flags. A failed VLM call
-   isn't reported (the block just stays plain text), so plain-looking tables usually mean a
-   wrong key or model name.
+   instead, or take the quote from a plain `--export` without VLM flags. If a VLM call fails,
+   the block stays plain text, stderr says why (`WARNING: … VLM failed …`) and the export exits
+   `2` (since 0.22.1; earlier builds gave no sign of it). A bad key or model name stops the VLM
+   for the rest of the export.
 
 2. **Read `notes.md` and act as a technical editor.** Decide what's worth marking up. See
    "Editorial conventions" below for which annotation type fits which kind of feedback.
