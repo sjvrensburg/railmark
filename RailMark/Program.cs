@@ -32,6 +32,7 @@ bool noVlm = false;
 string? vlmEndpoint = null;
 string? vlmModel = null;
 string? vlmApiKey = null;
+VlmProvider? vlmProvider = null;
 string? markupPlanPath = null;
 bool dryRun = false;
 bool inPlace = false;
@@ -78,6 +79,14 @@ for (int i = 0; i < args.Length; i++)
             break;
         case "--vlm-api-key" when i + 1 < args.Length:
             vlmApiKey = args[++i];
+            break;
+        case "--vlm-provider" when i + 1 < args.Length:
+            if (!VlmOptions.TryParseProvider(args[++i], out var parsedProvider))
+            {
+                Console.Error.WriteLine($"Error: Unknown --vlm-provider value: {args[i]} (expected openai or anthropic)");
+                return 1;
+            }
+            vlmProvider = parsedProvider;
             break;
         case "--apply-markup" when i + 1 < args.Length:
             markupPlanPath = args[++i];
@@ -442,11 +451,20 @@ if (markupPlanPath != null)
 // --- Export mode: delegate entirely to RailReader.Export pipeline ---
 if (exportMode)
 {
-    Console.Error.WriteLine($"Exporting: {Path.GetFileName(pdfPath)}");
-
     VlmEndpointConfig? vlmConfig = null;
-    if (!noVlm && vlmEndpoint != null && vlmModel != null)
-        vlmConfig = new VlmEndpointConfig(vlmEndpoint, vlmModel, vlmApiKey);
+    if (!noVlm)
+    {
+        (vlmConfig, var vlmError) = VlmOptions.Build(vlmProvider, vlmEndpoint, vlmModel, vlmApiKey);
+        if (vlmError != null)
+        {
+            Console.Error.WriteLine($"Error: {vlmError}. Pass --no-vlm to export without a VLM.");
+            return 1;
+        }
+    }
+
+    Console.Error.WriteLine($"Exporting: {Path.GetFileName(pdfPath)}");
+    if (vlmConfig != null)
+        Console.Error.WriteLine($"  VLM: {vlmConfig.Model} ({(vlmConfig.Provider == VlmProvider.Anthropic ? "anthropic" : "openai")})");
 
     var exportOptions = new MarkdownExportOptions
     {
@@ -827,9 +845,15 @@ static void PrintUsage()
                                (default output: <pdf-stem>-annotations.json)
           --export             Export full document to Markdown (layout-aware, includes annotations)
           --no-vlm             Disable VLM transcription (with --export)
-          --vlm-endpoint <url> Override VLM endpoint URL (with --export)
-          --vlm-model <name>   Override VLM model name (with --export)
-          --vlm-api-key <key>  Override VLM API key (with --export)
+          --vlm-provider <openai|anthropic>
+                               VLM API for equations, tables and figures (with --export,
+                               default: openai — any OpenAI-compatible server, e.g. Ollama,
+                               vLLM). anthropic uses Claude; it needs no --vlm-endpoint and
+                               reads ANTHROPIC_API_KEY when --vlm-api-key is not given
+          --vlm-endpoint <url> VLM endpoint URL (with --export; required for openai)
+          --vlm-model <name>   VLM model name (with --export; required to enable the VLM)
+          --vlm-api-key <key>  VLM API key (with --export). Prefer the environment variable
+                               for anthropic: arguments are visible to other local users
           --accelerator <cpu|gpu>
                                Layout-model inference backend (with --export, default: cpu).
                                gpu opportunistically uses a native WebGPU execution provider

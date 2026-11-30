@@ -37,6 +37,7 @@ Solution file is `RailMark.slnx` (new XML `.slnx` format, not traditional `.sln`
 **Export mode (`--export`):**
 1. `PdfiumResolver.Initialize()` + `SkiaPdfServiceFactory` init
 2. `MarkdownExportService.ExportAsync()` — full layout-aware pipeline with optional VLM
+   - The VLM config comes from `VlmOptions.Build()` (`--vlm-provider openai|anthropic`, `--vlm-endpoint`, `--vlm-model`, `--vlm-api-key`); Core picks the client from `VlmEndpointConfig.Provider` (Core ≥ 0.94). Anthropic needs no endpoint and leaves a blank key to the client (`ANTHROPIC_API_KEY`, then `ANTHROPIC_AUTH_TOKEN`); `Build` only checks that one is present. No VLM flag at all → no VLM, no error; incomplete flags → exit 1. A failed VLM call is not reported: Core keeps the error in `VlmBlockResult.Error` but never logs it, so the block silently falls back to its text.
 
 **Apply-markup mode (`--apply-markup <plan.json>`):**
 1. `PdfiumResolver.Initialize()` + `SkiaPdfServiceFactory` init
