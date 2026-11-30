@@ -37,11 +37,12 @@ relies on (`replace` written as Acrobat's Replace Text — a caret plus a groupe
 0.20 it was a single strikeout tagged `Replace with:`; `update` by id — before 0.17.3 an `author`
 change on a note was reported but not written — the near-duplicate warning, `--opacity`,
 `--remove-ids`, replies that carry a real `/IRT`, removal that takes a comment's replies with it,
-the no-text-layer error and OCR warning, sharing RailReader2's annotation sidecar). Check the
+the no-text-layer error and OCR warning, sharing RailReader2's annotation sidecar, and
+`--vlm-provider` on `--export` since 0.22.0). Check the
 version is recent enough:
 
 ```bash
-need=0.20.0; have=$(railmark --version | awk '{print $2}')
+need=0.22.0; have=$(railmark --version | awk '{print $2}')
 [ "$(printf '%s\n%s\n' "$need" "$have" | sort -V | head -n1)" = "$need" ] && echo "ok: $have" || echo "too old: $have"
 ```
 
@@ -132,6 +133,22 @@ current one, keep following this file directly.
    ```
    The Markdown preserves page breaks — note which page each passage you plan to mark up comes
    from.
+
+   Without VLM flags, equations, tables and figures come out as their raw text layer, which can
+   be hard to read. To review a maths- or table-heavy document, you can have a vision model
+   transcribe them, either Claude (`ANTHROPIC_API_KEY` must be set; it is never passed on the
+   command line) or any OpenAI-compatible server:
+   ```
+   railmark <pdf> --export -o notes.md --vlm-provider anthropic --vlm-model claude-sonnet-5-5
+   railmark <pdf> --export -o notes.md --vlm-endpoint http://localhost:11434/v1 --vlm-model <model>
+   ```
+   This sends page images to that service, so ask the user before using it on a document they
+   haven't cleared for it, and skip it when the plain export reads well enough. **Never quote
+   VLM output in a plan.** The LaTeX, Markdown tables and figure descriptions it writes are not
+   the PDF's text, so they won't resolve. To mark an equation or table, quote nearby prose
+   instead, or take the quote from a plain `--export` without VLM flags. A failed VLM call
+   isn't reported (the block just stays plain text), so plain-looking tables usually mean a
+   wrong key or model name.
 
 2. **Read `notes.md` and act as a technical editor.** Decide what's worth marking up. See
    "Editorial conventions" below for which annotation type fits which kind of feedback.
