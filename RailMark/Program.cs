@@ -476,20 +476,19 @@ if (exportMode)
         Accelerator = accelerator,
     };
 
-    var exporter = new MarkdownExportService(factory);
+    var exporter = new MarkdownExportService(factory, new StderrLogger(Console.Error));
+    var progress = new ExportProgressReporter(Console.Error);
 
     try
     {
         if (stdoutMode)
         {
-            await exporter.ExportAsync(pdfPath, Console.Out, exportOptions,
-                progress: new Progress<ExportProgress>(p => Console.Error.WriteLine($"  {p.Status}")));
+            await exporter.ExportAsync(pdfPath, Console.Out, exportOptions, progress: progress);
         }
         else
         {
             using var sw = new StreamWriter(outputPath!, append: false, System.Text.Encoding.UTF8);
-            await exporter.ExportAsync(pdfPath, sw, exportOptions,
-                progress: new Progress<ExportProgress>(p => Console.Error.WriteLine($"  {p.Status}")));
+            await exporter.ExportAsync(pdfPath, sw, exportOptions, progress: progress);
             Console.Error.WriteLine($"Written to: {outputPath}");
         }
     }
@@ -502,7 +501,9 @@ if (exportMode)
         Console.Error.WriteLine($"Error: Export failed: {ex.Message}");
         return 1;
     }
-    return 0;
+    // Core has already logged each failed VLM block and a summary; blocks that fell back are in
+    // the output as plain text, so the export is written but incomplete.
+    return progress.Last is { HasVlmFailures: true } ? 2 : 0;
 }
 
 // --- Annotations mode ---

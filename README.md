@@ -217,6 +217,10 @@ For Claude, `ANTHROPIC_BASE_URL` (or `--vlm-endpoint`) points at a proxy or gate
 `https://api.anthropic.com`, and `ANTHROPIC_AUTH_TOKEN` is used as a bearer token when
 `ANTHROPIC_API_KEY` is not set.
 
+If the VLM fails for a block (a wrong key or model name, an unreachable server), that block is
+exported as plain text, the reason goes to stderr, and `railmark` exits with code `2`. A bad key or
+an unknown model stops the VLM for the rest of the export rather than failing every block.
+
 ### Apply AI-authored markup
 
 ```bash
