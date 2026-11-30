@@ -121,9 +121,15 @@ Options:
                        (default output: <pdf-stem>-annotations.json)
   --export             Export full document to Markdown (layout-aware, includes annotations)
   --no-vlm             Disable VLM transcription (with --export)
-  --vlm-endpoint <url> Override VLM endpoint URL (with --export)
-  --vlm-model <name>   Override VLM model name (with --export)
-  --vlm-api-key <key>  Override VLM API key (with --export)
+  --vlm-provider <openai|anthropic>
+                       VLM API for equations, tables and figures (with --export,
+                       default: openai — any OpenAI-compatible server, e.g. Ollama,
+                       vLLM). anthropic uses Claude; it needs no --vlm-endpoint and
+                       reads ANTHROPIC_API_KEY when --vlm-api-key is not given
+  --vlm-endpoint <url> VLM endpoint URL (with --export; required for openai)
+  --vlm-model <name>   VLM model name (with --export; required to enable the VLM)
+  --vlm-api-key <key>  VLM API key (with --export). Prefer the environment variable
+                       for anthropic: arguments are visible to other local users
   --accelerator <cpu|gpu>
                        Layout-model inference backend (with --export, default: cpu).
                        gpu opportunistically uses a native WebGPU execution provider
@@ -193,6 +199,23 @@ into `--apply-markup`, or answered with a reply that names the record's `id`.
 ```bash
 railmark document.pdf --export
 ```
+
+Equations, tables and figures can be transcribed by a vision-language model. Use Claude:
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+railmark document.pdf --export --vlm-provider anthropic --vlm-model claude-sonnet-5-5
+```
+
+or any OpenAI-compatible server, such as a local Ollama:
+
+```bash
+railmark document.pdf --export --vlm-endpoint http://localhost:11434/v1 --vlm-model qwen2.5vl
+```
+
+For Claude, `ANTHROPIC_BASE_URL` (or `--vlm-endpoint`) points at a proxy or gateway instead of
+`https://api.anthropic.com`, and `ANTHROPIC_AUTH_TOKEN` is used as a bearer token when
+`ANTHROPIC_API_KEY` is not set.
 
 ### Apply AI-authored markup
 
