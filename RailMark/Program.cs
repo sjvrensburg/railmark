@@ -79,6 +79,12 @@ for (int i = 0; i < args.Length; i++)
             rectify = true;
             rectifyMode = "turns";
             break;
+        case "--layout-model" when i + 1 >= args.Length:
+            Console.Error.WriteLine("Error: --layout-model needs a value (v4, v3, heron or pps)");
+            return 1;
+        case string r when r.StartsWith("--rectify=", StringComparison.Ordinal):
+            Console.Error.WriteLine($"Error: Unknown --rectify value: {r["--rectify=".Length..]} (expected --rectify or --rectify=turns)");
+            return 1;
         case "--layout-model" when i + 1 < args.Length:
             layoutModelArg = args[++i];
             layoutArchitecture = layoutModelArg.ToLowerInvariant() switch
@@ -511,8 +517,8 @@ if (exportMode)
         RectificationGate = rectifyMode == "turns" ? RectificationGate.QuarterTurnsOnly : RectificationGate.Default,
     };
     if (rectify && layoutArchitecture != LayoutModelArchitecture.PPDocLayoutV4)
-        Console.Error.WriteLine("Warning: --rectify only has an effect with the PP-DocLayoutV4 layout model; " +
-            "pass --layout-model v4 (the model must be installed, e.g. via RailReader2).");
+        Console.Error.WriteLine("Note: --rectify only has an effect with the PP-DocLayoutV4 layout model" +
+            (layoutArchitecture == null ? "; without --layout-model v4, export uses whichever model it finds first." : "."));
 
     var exporter = new MarkdownExportService(factory, new StderrLogger(Console.Error));
     var progress = new ExportProgressReporter(Console.Error);
