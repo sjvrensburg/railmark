@@ -45,6 +45,10 @@ string? authorArg = null;
 string? excludeAuthorArg = null;
 string? sinceArg = null;
 AcceleratorPreference accelerator = AcceleratorPreference.Cpu;
+bool rectify = false;
+string? rectifyMode = null;
+string? layoutModelArg = null;
+LayoutModelArchitecture? layoutArchitecture = null;
 bool fromDocx = false;
 string? sofficePath = null;
 string? keepBaseDocx = null;
@@ -67,6 +71,29 @@ for (int i = 0; i < args.Length; i++)
             break;
         case "--export":
             exportMode = true;
+            break;
+        case "--rectify":
+            rectify = true;
+            break;
+        case "--rectify=turns":
+            rectify = true;
+            rectifyMode = "turns";
+            break;
+        case "--layout-model" when i + 1 < args.Length:
+            layoutModelArg = args[++i];
+            layoutArchitecture = layoutModelArg.ToLowerInvariant() switch
+            {
+                "v4" => LayoutModelArchitecture.PPDocLayoutV4,
+                "v3" => LayoutModelArchitecture.PPDocLayoutV3,
+                "heron" => LayoutModelArchitecture.Heron,
+                "pps" => LayoutModelArchitecture.PPDocLayoutS,
+                _ => null,
+            };
+            if (layoutArchitecture == null)
+            {
+                Console.Error.WriteLine($"Error: Unknown --layout-model value: {layoutModelArg} (expected v4, v3, heron or pps)");
+                return 1;
+            }
             break;
         case "--no-vlm":
             noVlm = true;
@@ -199,6 +226,11 @@ if (stdoutMode && includeImages)
     return 1;
 }
 
+if (!exportMode && (rectify || layoutArchitecture != null))
+{
+    Console.Error.WriteLine("Error: --rectify and --layout-model only apply with --export.");
+    return 1;
+}
 if (exportMode && (colorArg != null || includeImages))
 {
     Console.Error.WriteLine("Error: --export cannot be combined with --color or --images.");
@@ -474,7 +506,13 @@ if (exportMode)
         PageRange = pagesArg,
         VlmEndpoint = vlmConfig,
         Accelerator = accelerator,
+        LayoutArchitecture = layoutArchitecture,
+        RectifyPages = rectify,
+        RectificationGate = rectifyMode == "turns" ? RectificationGate.QuarterTurnsOnly : RectificationGate.Default,
     };
+    if (rectify && layoutArchitecture != LayoutModelArchitecture.PPDocLayoutV4)
+        Console.Error.WriteLine("Warning: --rectify only has an effect with the PP-DocLayoutV4 layout model; " +
+            "pass --layout-model v4 (the model must be installed, e.g. via RailReader2).");
 
     var exporter = new MarkdownExportService(factory, new StderrLogger(Console.Error));
     var progress = new ExportProgressReporter(Console.Error);
@@ -855,6 +893,13 @@ static void PrintUsage()
           --vlm-model <name>   VLM model name (with --export; required to enable the VLM)
           --vlm-api-key <key>  VLM API key (with --export). Prefer the environment variable
                                for anthropic: arguments are visible to other local users
+          --rectify[=turns]    Straighten each block's crop before the VLM reads it (with
+                               --export; skewed scans and photographed pages). Needs the
+                               PP-DocLayoutV4 model (--layout-model v4). =turns only undoes
+                               quarter turns and never resamples
+          --layout-model <v4|v3|heron|pps>
+                               Pin the layout model (with --export) instead of using the first
+                               one found, for reproducible output across machines
           --accelerator <cpu|gpu>
                                Layout-model inference backend (with --export, default: cpu).
                                gpu opportunistically uses a native WebGPU execution provider
