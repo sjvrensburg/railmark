@@ -130,6 +130,13 @@ Options:
   --vlm-model <name>   VLM model name (with --export; required to enable the VLM)
   --vlm-api-key <key>  VLM API key (with --export). Prefer the environment variable
                        for anthropic: arguments are visible to other local users
+  --rectify[=turns]    Straighten each block's crop before the VLM reads it (with
+                       --export; for skewed scans and photographed pages). Needs the
+                       PP-DocLayoutV4 model (--layout-model v4). =turns only undoes
+                       quarter turns and never resamples
+  --layout-model <v4|v3|heron|pps>
+                       Pin the layout model (with --export) instead of using the first
+                       one found, for reproducible output across machines
   --accelerator <cpu|gpu>
                        Layout-model inference backend (with --export, default: cpu).
                        gpu opportunistically uses a native WebGPU execution provider
