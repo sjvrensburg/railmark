@@ -63,9 +63,9 @@ dotnet tool install --global --add-source RailMark/nupkg RailMark
 Build the release artifacts. Both scripts take the same optional `--include-model`; without it, `--export` falls back to plain text instead of layout analysis:
 
 ```bash
-./scripts/download-model.sh                                   # fetch + verify PP-DocLayoutV3.onnx
-./build-appimage.sh  --include-model models/PP-DocLayoutV3.onnx
-./build-tarball.sh   --include-model models/PP-DocLayoutV3.onnx
+./scripts/download-model.sh                                   # fetch + verify PP-DocLayoutV4-int8.onnx
+./build-appimage.sh  --include-model models/PP-DocLayoutV4-int8.onnx
+./build-tarball.sh   --include-model models/PP-DocLayoutV4-int8.onnx
 ```
 
 Windows packages are produced by CI; a local `dotnet publish -r win-x64 --self-contained` gives the same binary, with the model placed in a `models/` directory beside `railmark.exe`.

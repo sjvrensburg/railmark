@@ -57,6 +57,6 @@ nunit-*.xml
 build/
 dist/
 
-# Layout models fetched by scripts/download-model.sh (~124 MiB each)
+# Layout models fetched by scripts/download-model.sh (~64 MB each)
 models/
 *.onnx

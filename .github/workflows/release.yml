@@ -12,9 +12,9 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
-  MODEL_NAME: PP-DocLayoutV3.onnx
+  MODEL_NAME: PP-DocLayoutV4-int8.onnx
   # Keep in step with scripts/download-model.sh.
-  MODEL_SHA256: d24809294b2f9f1a9a2767043a64df2714b66e5be056887be2233d1117d784f6
+  MODEL_SHA256: 1fb0d383267d168e4ce2d7970ad56264517d5538d149d24440f27cdbe01bd186
 
 # Runner images pinned to match ci.yml — see the note there.
 jobs:
