@@ -16,7 +16,7 @@ The `railmark-markup-plan` Claude Code skill (`.claude/skills/railmark-markup-pl
 - **Run:** `dotnet run --project RailMark/ -- <pdf> [-o output.md] [--pages] [--color] [--author] [--exclude-author] [--since] [--format json] [--images] [--export]`
 - **Pack (AppImage):** `./build-appimage.sh [--include-model <path>]`
 - **Pack (tarball):** `./build-tarball.sh [--include-model <path>]`
-- **Fetch layout model:** `./scripts/download-model.sh` → `models/PP-DocLayoutV3.onnx`
+- **Fetch layout model:** `./scripts/download-model.sh` → `models/PP-DocLayoutV4-int8.onnx`
 
 Solution file is `RailMark.slnx` (new XML `.slnx` format, not traditional `.sln`).
 
@@ -106,7 +106,7 @@ Three conventions coexist — be careful which you're using:
 
 ### Packaging
 
-Three release artifacts, all self-contained and all bundling `PP-DocLayoutV3.onnx`:
+Three release artifacts, all self-contained and all bundling `PP-DocLayoutV4-int8.onnx`:
 
 - **AppImage** (`build-appimage.sh`) — publishes a self-contained linux-x64 binary and packages it with `appimagetool`. All files (binary + `.so` libs) stay in `usr/bin/` — the .NET host requires its own libraries (`libhostpolicy.so`, `libcoreclr.so`, etc.) alongside the binary. `AppImage/AppRun` adds `usr/bin/` to `LD_LIBRARY_PATH` so third-party native libs (`libpdfium.so`, `libSkiaSharp.so`, `libonnxruntime.so`) are also found. `$APPDIR` is exported so `LayoutModelLocator` can probe `$APPDIR/models/` for the bundled model.
 - **Tarball** (`build-tarball.sh`) — same binary in a plain directory for hosts without FUSE. Payload lives in `bin/`; a root-level `railmark` launcher reproduces AppRun's `LD_LIBRARY_PATH` + `APPDIR` contract.
