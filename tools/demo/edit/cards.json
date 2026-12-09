@@ -1,0 +1,10 @@
+{
+ "review-title": {"seconds": 3.8, "size": 124, "headline": "An AI review, <mark>marked up</mark> in the PDF.", "footer": "An agent writes the plan; railmark writes real PDF annotations"},
+ "notes-title": {"seconds": 3.6, "headline": "Your highlights,<br><mark>as notes</mark>.", "footer": "Annotations out as Markdown or JSON, and any PDF to Markdown"},
+ "word-title": {"seconds": 3.8, "size": 124, "headline": "A Word review,<br><mark>as a PDF review</mark>.", "footer": "Comments and tracked changes become PDF annotations"},
+ "reel-title": {"seconds": 4.4, "size": 132, "headline": "PDF review markup,<br><mark>in both directions</mark>.", "footer": "A command-line tool for readers, reviewers and AI agents"},
+ "review-end": {"seconds": 5.6, "size": 128, "headline": "Let the agent <mark>mark it up</mark>.", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railmark</span>"},
+ "notes-end": {"seconds": 5.2, "size": 128, "headline": "Your notes, <mark>out of the PDF</mark>.", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railmark</span>"},
+ "word-end": {"seconds": 5.6, "size": 128, "headline": "Every comment,<br><mark>in its place</mark>.", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railmark</span>"},
+ "reel-end": {"seconds": 6.0, "size": 128, "headline": "RailMark. <mark>Mark it up.</mark>", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railmark</span>"}
+}

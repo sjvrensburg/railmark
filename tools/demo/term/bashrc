@@ -1,0 +1,8 @@
+# The take's shell: a short prompt in the work folder, nothing from the reader's own profile.
+PS1='\[\e[38;5;245m\]~/paper\[\e[0m\] \[\e[1;93m\]$\[\e[0m\] '
+PROMPT_COMMAND=
+HISTFILE=/dev/null
+export PATH="$TAKE_DIR/bin:/usr/local/bin:/usr/bin:/bin"
+export BAT_THEME=ansi BAT_STYLE=plain BAT_PAGING=auto
+unset LESS
+cd "$TAKE_DIR/work" && clear

@@ -1,0 +1,35 @@
+review-1	RailMark lets an AI agent review a PDF the way an editor would.
+review-2	The agent writes a plan. Each entry quotes the text, says what kind of mark to make, and why.
+review-3	RailMark finds each quote in the PDF, and writes it in as a real annotation.
+review-4	Open the marked copy in any PDF reader.
+review-5	Every remark sits on the words it's about.
+review-6	And in the Comments pane, each one is listed, signed by the AI reviewer.
+review-7	Highlights, squiggles, suggested replacements, underlines and notes. The same marks a human reviewer would leave.
+review-8	RailMark. Let the agent mark it up.
+notes-1	You've read a paper, and highlighted it as you went.
+notes-2	One command pulls every highlight and comment out of the PDF.
+notes-3	As Markdown, filed under the paper's own headings, with the sentence around each highlight.
+notes-4	It reads the notes any app leaves: Acrobat, Preview, Zotero, or RailReader2.
+notes-5	Or ask for JSON, and hand your notes to an AI agent.
+notes-6	It can also turn the whole paper into Markdown.
+notes-7	Layout aware, with its headings in place.
+notes-8	RailMark. Your notes, out of the PDF.
+word-1	Co-authors often review in Word, with comments and tracked changes.
+word-2	Here, two of them have commented, replied, and suggested changes.
+word-3	One command turns the Word review into a PDF review.
+word-4	A PDF of the original text, with every comment and change as a PDF annotation.
+word-5	Deletions are struck through, and each insertion is marked exactly where it goes.
+word-6	Comments keep their authors. Replies stay threaded, and resolved comments stay resolved.
+word-7	Send the PDF to anyone, and the whole review travels with it.
+word-8	RailMark. Every comment, in its place.
+reel-1	RailMark. PDF review markup, in both directions.
+reel-2	An AI agent writes its review as a plan, quoting the text.
+reel-3	RailMark writes each remark into the PDF, as a real annotation.
+reel-4	Every remark sits on the words it's about, and is listed with its author.
+reel-5	Going the other way, it pulls your highlights and comments out as Markdown,
+reel-6	or as JSON, for an agent to work with.
+reel-7	And a Word review, with its comments and suggested edits,
+reel-8	becomes a PDF review, with every change in its place.
+reel-9	Replies stay threaded, and resolved comments stay resolved.
+reel-10	Send it to anyone. The whole review travels with the PDF.
+reel-11	RailMark. Free, open source, and made for review.
