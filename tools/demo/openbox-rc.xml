@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- No window has a title bar from the window manager, so the recording is the applications only.
+     The terminal, RailReader2 and LibreOffice fill the display; dialogs keep their own size, centred
+     low. Later entries override earlier ones. -->
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <applications>
+    <application class="*"><decor>no</decor>
+      <position force="yes"><x>center</x><y>700</y></position></application>
+    <application class="*tyxis*"><maximized>yes</maximized>
+      <position force="yes"><x>0</x><y>0</y></position></application>
+    <application title="railreader2*"><maximized>yes</maximized>
+      <position force="yes"><x>0</x><y>0</y></position></application>
+    <application class="libreoffice*"><maximized>yes</maximized>
+      <position force="yes"><x>0</x><y>0</y></position></application>
+  </applications>
+</openbox_config>
