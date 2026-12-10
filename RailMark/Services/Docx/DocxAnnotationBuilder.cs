@@ -353,9 +353,15 @@ internal static class DocxAnnotationBuilder
 
     /// <summary>
     /// The character boundary (an index into the page text: the position before that character)
-    /// nearest a destination's position, and the glyph box it was judged against. A destination
-    /// sits at the top of its line, so it is probed half a line height down. Null on a page with no
-    /// visible text.
+    /// nearest a destination's position, and the glyph box it was judged against. Null on a page
+    /// with no visible text.
+    ///
+    /// A destination sits at the top of its line's box, which LibreOffice draws from the foot of
+    /// the line before: at Word's default 1.08 spacing that is about 7pt above the line's
+    /// ascenders and level with the previous line's descenders, and every extra point of leading
+    /// widens the gap below it. So the line meant is the first one whose glyphs lie below the
+    /// destination, probed half a glyph height under that line's top. Probing a fixed half line
+    /// under the destination itself landed nearer the previous line from 1.25 spacing up (#88).
     /// </summary>
     internal static (int Boundary, CharBox Line)? BoundaryAt(PageText page, float x, float y)
     {
@@ -365,7 +371,10 @@ internal static class DocxAnnotationBuilder
         if (boxes.Count == 0) return null;
 
         var heights = boxes.Select(b => b.Bottom - b.Top).Order().ToList();
-        float probe = y + heights[heights.Count / 2] / 2f;
+        float half = heights[heights.Count / 2] / 2f;
+        // Glyphs centred below the destination; without any, it is past the last line.
+        var below = boxes.Where(b => (b.Top + b.Bottom) / 2f > y).ToList();
+        float probe = below.Count > 0 ? below.Min(b => b.Top) + half : y + half;
 
         static float Distance(float v, float lo, float hi) => v < lo ? lo - v : v > hi ? v - hi : 0f;
 

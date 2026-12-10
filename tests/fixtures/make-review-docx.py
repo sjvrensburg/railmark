@@ -15,9 +15,22 @@ fonts-liberation), and the two ranges that must cross a page break each contain 
 break, so they cross one whatever the metrics. Left to the default font, LibreOffice substitutes
 whatever the machine has for Calibri -- on a bare runner a maths font with huge line boxes.
 
-Usage: make-review-docx.py <output.docx>
+Line spacing is single (w:line 240) unless --line-spacing gives another w:line value, in 240ths
+of a line: 300 is 1.25, 480 double. Extra leading moves where LibreOffice puts each anchor's
+destination relative to the glyphs of its line, which once shifted every placement up a line
+(#88), so the smoke test runs the document at more than one spacing.
+
+Usage: make-review-docx.py [--line-spacing N] <output.docx>
 """
 import zipfile, sys
+
+args = sys.argv[1:]
+LINE = "240"
+if "--line-spacing" in args:
+    i = args.index("--line-spacing")
+    LINE = str(int(args[i + 1]))
+    del args[i:i + 2]
+OUT = args[0]
 W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:v="urn:schemas-microsoft-com:vml"'
 D='w:date="2026-10-30T10:00:00Z"'
 def r(t, rpr=''): return f'<w:r>{rpr}<w:t xml:space="preserve">{t}</w:t></w:r>'
@@ -66,11 +79,11 @@ hdr=f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr {W}>{p(r("RU
 ftr=f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr {W}>{p(r("Running footer text"))}</w:ftr>'
 styles=f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles {W}><w:docDefaults><w:rPrDefault><w:rPr>'\
     '<w:rFonts w:ascii="Liberation Serif" w:hAnsi="Liberation Serif" w:cs="Liberation Serif" w:eastAsia="Liberation Serif"/>'\
-    '<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>'
+    f'<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="{LINE}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>'
 ct='''<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/><Override PartName="/word/commentsExtended.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/></Types>'''
 rels='''<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'''
 drels='''<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/><Relationship Id="rId2" Type="http://schemas.microsoft.com/office/2011/relationships/commentsExtended" Target="commentsExtended.xml"/><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rIdN" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/></Relationships>'''
-with zipfile.ZipFile(sys.argv[1],'w') as z:
+with zipfile.ZipFile(OUT,'w') as z:
     for n,c in [('[Content_Types].xml',ct),('_rels/.rels',rels),('word/document.xml',doc),('word/_rels/document.xml.rels',drels),('word/styles.xml',styles),('word/comments.xml',comments),('word/commentsExtended.xml',cx),('word/header1.xml',hdr),('word/footer1.xml',ftr),('word/footnotes.xml',fn)]:
         info = zipfile.ZipInfo(n, date_time=(2026, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED

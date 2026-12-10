@@ -497,6 +497,30 @@ public class DocxImportTests : IDisposable
     }
 
     [Fact]
+    public void BoundaryAt_With_Wide_Leading_Picks_The_Line_Below_Not_The_One_Above()
+    {
+        // At 1.25 spacing and up, LibreOffice's destination sits level with the foot of the
+        // previous line, further from its own line's glyphs than from the line above (#88).
+        var first = Line("aaaa", 100, 100);   // glyphs end at 110
+        var second = Line("bbbb", 100, 122);  // glyphs start at 122
+        var page = new PageText(first.Text + second.Text,
+            [.. first.CharBoxes, .. second.CharBoxes.Select(b => b with { Index = b.Index + 4 })]);
+
+        var at = DocxAnnotationBuilder.BoundaryAt(page, 110f, 110.5f);
+
+        Assert.Equal(6, at!.Value.Boundary);
+        Assert.Equal(122f, at.Value.Line.Top);
+    }
+
+    [Fact]
+    public void BoundaryAt_Past_The_Last_Line_Takes_The_Nearest_Line()
+    {
+        var page = Line("aaaa", 100, 100);
+        var at = DocxAnnotationBuilder.BoundaryAt(page, 130f, 115f);
+        Assert.Equal(4, at!.Value.Boundary);
+    }
+
+    [Fact]
     public void BoundaryAt_A_Page_Without_Text_Has_No_Boundary()
         => Assert.Null(DocxAnnotationBuilder.BoundaryAt(new PageText("", []), 100, 100));
 
