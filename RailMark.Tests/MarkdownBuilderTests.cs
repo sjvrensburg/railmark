@@ -768,12 +768,17 @@ public class MarkdownBuilderTests
 
     // --- Quote resolution ---
 
+    /// <summary>The first match of <paramref name="quote"/> on the page, as quote resolution sees it.</summary>
+    private static (int CharStart, int CharLength)? FirstMatch(string pageText, string quote)
+        => TextLocator.FindQuoteMatches(NormalizedText.From(pageText), quote) is [var m, ..]
+            ? (m.CharStart, m.CharLength) : null;
+
     [Fact]
-    public void ResolveQuote_Finds_A_Quote_Written_Without_Ligatures()
+    public void FirstMatch_Finds_A_Quote_Written_Without_Ligatures()
     {
         var pageText = "We report the ﬁrst results of the study.";
 
-        var range = TextLocator.ResolveQuote(pageText, "the first results");
+        var range = FirstMatch(pageText, "the first results");
 
         Assert.NotNull(range);
         var matched = pageText.Substring(range!.Value.CharStart, range.Value.CharLength);
@@ -781,11 +786,11 @@ public class MarkdownBuilderTests
     }
 
     [Fact]
-    public void ResolveQuote_Finds_A_Quote_Spanning_A_Wrap_Hyphen()
+    public void FirstMatch_Finds_A_Quote_Spanning_A_Wrap_Hyphen()
     {
         var pageText = "The model is inter-\npretable in practice.";
 
-        var range = TextLocator.ResolveQuote(pageText, "is interpretable in practice");
+        var range = FirstMatch(pageText, "is interpretable in practice");
 
         Assert.NotNull(range);
         // The matched span covers both sides of the break so the geometry covers both lines.
@@ -794,11 +799,11 @@ public class MarkdownBuilderTests
     }
 
     [Fact]
-    public void ResolveQuote_Finds_A_Quote_Written_With_Straight_Quotes()
+    public void FirstMatch_Finds_A_Quote_Written_With_Straight_Quotes()
     {
         var pageText = "He called it “the best option” at the time.";
 
-        var range = TextLocator.ResolveQuote(pageText, "\"the best option\"");
+        var range = FirstMatch(pageText, "\"the best option\"");
 
         Assert.NotNull(range);
         var matched = pageText.Substring(range!.Value.CharStart, range.Value.CharLength);
@@ -806,9 +811,9 @@ public class MarkdownBuilderTests
     }
 
     [Fact]
-    public void ResolveQuote_Returns_Null_When_Absent()
+    public void FirstMatch_Returns_Null_When_Absent()
     {
-        Assert.Null(TextLocator.ResolveQuote("some page text", "not on this page"));
+        Assert.Null(FirstMatch("some page text", "not on this page"));
     }
 
     // --- Rebuilding multi-line markup text ---

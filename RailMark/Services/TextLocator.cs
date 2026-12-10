@@ -308,17 +308,6 @@ internal static class TextLocator
     }
 
     /// <summary>
-    /// Resolves <paramref name="quote"/> to the (CharStart, CharLength) range of its first match
-    /// within <paramref name="pageText"/>, or null if it does not occur. See
-    /// <see cref="FindQuoteMatches"/> for the matching rules.
-    /// </summary>
-    internal static (int CharStart, int CharLength)? ResolveQuote(string pageText, string quote)
-    {
-        var matches = FindQuoteMatches(NormalizedText.From(pageText), quote);
-        return matches.Count == 0 ? null : (matches[0].CharStart, matches[0].CharLength);
-    }
-
-    /// <summary>
     /// Resolves an outline title to the place on <paramref name="pageText"/> where the heading
     /// itself is printed. A title is usually a common phrase that body text on the same page
     /// repeats ("a model architecture eschewing recurrence" before "3 Model Architecture"), and
