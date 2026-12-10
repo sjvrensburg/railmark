@@ -733,6 +733,27 @@ check_indirect "foreign direct annotations promoted on save" "${WORK}/direct.pdf
 jcheck "promoted annotation survives intact" "${WORK}/direct.ann.json" \
     '[.annotations[] | select(.page == 1) | [.type, (.comment // "")]] | sort == [["highlight", ""], ["rect", "heading box"]]'
 
+# --- 15. Tight leading and repeated heading words -------------------------------
+# Page 4 is set 10pt on 11pt with a subscript ("h" + "t-1") right above the underlined words, and
+# its "Discussion" heading comes after body text that already says "discussion". An underline's
+# band once read the subscript too (#90); the heading was once placed at the body mention (#89).
+section "tight leading and repeated heading words"
+cat > "${WORK}/tight.json" <<'PLAN'
+{"entries":[
+ {"page":4,"quote":"a fresh input","type":"underline","comment":"tight underline"},
+ {"page":4,"quote":"a fresh input","type":"squiggly","comment":"tight squiggly"},
+ {"page":4,"quote":"carries the past forward","type":"highlight","comment":"above the heading"},
+ {"page":4,"quote":"closes the document","type":"highlight","comment":"below the heading"}]}
+PLAN
+"${RAILMARK[@]}" "$FIXTURE" --apply-markup "${WORK}/tight.json" -o "${WORK}/tight.pdf" > /dev/null 2>&1
+"${RAILMARK[@]}" "${WORK}/tight.pdf" --format json -o - > "${WORK}/tight.ann.json" 2>/dev/null
+jcheck "underline reads only its own line" "${WORK}/tight.ann.json" \
+    '[.annotations[] | select(.comment == "tight underline" or .comment == "tight squiggly") | .quote] == ["a fresh input", "a fresh input"]'
+jcheck "body text above a heading stays in the previous section" "${WORK}/tight.ann.json" \
+    'any(.annotations[]; .comment == "above the heading" and .heading == "Results")'
+jcheck "text below the heading files under it" "${WORK}/tight.ann.json" \
+    'any(.annotations[]; .comment == "below the heading" and .heading == "Discussion")'
+
 echo ""
 if [ "$failures" -ne 0 ]; then
     echo "${failures} check(s) failed." >&2

@@ -18,6 +18,12 @@ geometry can test, and nothing else:
     entry can pick its occurrence and an ambiguous one is flagged.
   * A sentence that runs off the bottom of page 2 and continues at the top of
     page 3, past a "Page 2" footer, so a quote can span the page break.
+  * A page 4 set tight (10pt on 11pt leading, like a journal) with a subscript
+    above an underlined line: an underline's thin band must read the line it
+    sits on, not the subscript of the line above (issue #90).
+  * A "Discussion" bookmark on page 4 whose title already occurs, lower-case,
+    in the body text above the heading, so the heading has to be found where
+    it stands on its own line rather than at the first match (issue #89).
 
 It also carries annotations for the `--images` path, which needs geometry that
 renders to something visible:
@@ -105,6 +111,33 @@ page3_lines = [
     b"measurement with a fresh batch of samples, and it agreed.",
 ]
 
+PAGE4_HEADING = b"Discussion"
+PAGE4_FONT_SIZE = 10
+PAGE4_LEADING = 11
+
+
+def page4_stream():
+    """Page 4, set tight. Line 2 ends in a subscript ("h" with "t-1" lowered and
+    smaller) directly above the underlined words of line 3; the heading line
+    comes after body text that already says "discussion"."""
+    def tj(text):
+        return b"(" + escape(text) + b") Tj"
+    return b"\n".join([
+        b"BT", b"/F1 %d Tf" % PAGE4_FONT_SIZE, b"%d %d Td" % (LEFT, TOP),
+        tj(b"A short remark comes before the discussion of these results."),
+        b"0 -%d Td" % PAGE4_LEADING,
+        tj(b"Each pass reads the state h"),
+        b"/F1 7 Tf -3 Ts", tj(b"t-1"), b"/F1 %d Tf 0 Ts" % PAGE4_FONT_SIZE,
+        tj(b" and carries the past forward."),
+        b"0 -%d Td" % PAGE4_LEADING,
+        tj(b"Its gate opens only when a fresh input arrives at every step."),
+        b"0 -%d Td" % (2 * PAGE4_LEADING),
+        tj(PAGE4_HEADING),
+        b"0 -%d Td" % (2 * PAGE4_LEADING),
+        tj(b"The discussion closes the document."),
+        b"ET",
+    ])
+
 
 def ink_annot(rect, inklist, label):
     return (
@@ -118,7 +151,7 @@ def build(direct_annots=False):
     objects = {}
 
     objects[1] = b"<< /Type /Catalog /Pages 2 0 R /Outlines 8 0 R >>"
-    objects[2] = b"<< /Type /Pages /Kids [3 0 R 4 0 R 16 0 R] /Count 3 >>"
+    objects[2] = b"<< /Type /Pages /Kids [3 0 R 4 0 R 16 0 R 18 0 R] /Count 4 >>"
     # Square over "Introduction" (drawn at y=720) and the first body line.
     # Coordinates are PDF-native (bottom-up); see the note on annotations below.
     square = (
@@ -142,6 +175,7 @@ def build(direct_annots=False):
         (5, text_block(page1_lines, TOP)),
         (6, text_block(page2_lines, TOP) + b"\n" + footer),
         (17, text_block(page3_lines, TOP)),
+        (19, page4_stream()),
     ):
         objects[num] = b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream)
 
@@ -150,16 +184,21 @@ def build(direct_annots=False):
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
         b"/Resources << /Font << /F1 7 0 R >> >> /Contents 17 0 R >>"
     )
+    objects[18] = (
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        b"/Resources << /Font << /F1 7 0 R >> >> /Contents 19 0 R >>"
+    )
 
     objects[7] = (
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
         b"/Encoding /WinAnsiEncoding >>"
     )
 
-    # Outline: Introduction and Methods on page 1, Results on page 2. The /XYZ
+    # Outline: Introduction and Methods on page 1, Results on page 2, Discussion
+    # on page 4. The /XYZ
     # destinations carry a top coordinate, but RailMark locates headings by
     # searching the page text, so the titles must match the rendered text.
-    objects[8] = b"<< /Type /Outlines /First 9 0 R /Last 11 0 R /Count 3 >>"
+    objects[8] = b"<< /Type /Outlines /First 9 0 R /Last 20 0 R /Count 4 >>"
     objects[9] = (
         b"<< /Title (Introduction) /Parent 8 0 R /Next 10 0 R "
         b"/Dest [3 0 R /XYZ 72 720 0] >>"
@@ -169,8 +208,12 @@ def build(direct_annots=False):
         b"/Dest [3 0 R /XYZ 72 576 0] >>"
     )
     objects[11] = (
-        b"<< /Title (Results) /Parent 8 0 R /Prev 10 0 R "
+        b"<< /Title (Results) /Parent 8 0 R /Prev 10 0 R /Next 20 0 R "
         b"/Dest [4 0 R /XYZ 72 720 0] >>"
+    )
+    objects[20] = (
+        b"<< /Title (Discussion) /Parent 8 0 R /Prev 11 0 R "
+        b"/Dest [18 0 R /XYZ 72 676 0] >>"
     )
 
     # Annotations. Coordinates here are PDF-native (bottom-up); the annotation
