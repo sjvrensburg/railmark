@@ -1,62 +1,66 @@
 #!/usr/bin/env python3
 """Lay the voice-over (make-vo.py) onto an exported film.
 
-    mix-vo.py FILM ...       # e.g. rail; writes out/edit/<film>-vo.mp4 beside the silent film
+    mix-vo.py FILM ...       # e.g. review; writes out/edit/<film>-vo.mp4 beside the silent film
+                             # RM_DEMO_VO_DIR=vo-maeve reads that folder and writes <film>-vo-maeve.mp4
 
-Each line starts at a second of the film (title card included), placed against what the line is about:
-a line names an action just before or as it happens on screen. The build stops if two lines overlap or
-the last one runs past the end. The picture is copied as it is; the voice is the only sound.
+Each line starts at an anchor of the film (timeline.py): `title+0.3` and `end+0.4` count from the film's
+first frame and from its end card, anything else is a moment of the take (`apply+1.5`, `key:space`),
+so a line names an action just before or as it happens on screen, and stays with it when the take is
+recorded again or the film is cut differently. In the reel an anchor names its film first
+(`review:zoom+0.2`). The build stops if two lines overlap or the last one runs past the end; another
+voice speaks at another pace, so RM_DEMO_VO_SLIP (seconds, default 0) lets a line start that much later
+than written when the line before it is still being spoken. The picture is copied as it is; the voice
+is the only sound. Ported from RailReader2's mix-vo.py.
 """
 import json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EDIT = os.path.abspath(os.path.join(HERE, "..", "out", "edit"))
-VO = os.path.join(EDIT, "vo")
-GAP = 0.25   # the least silence between two lines
+sys.path.insert(0, HERE)
+from timeline import EDIT, Film
 
-# (line, start) in film seconds.  review.mp4: title 0-3.8; take 1.3-18.6 -> 3.8-21.1 (take + 2.5);
-# take 24.0-50.8 -> 21.1-47.9 (take - 2.9); end card from 47.9.
+VO_DIR = os.environ.get("RM_DEMO_VO_DIR", "vo")
+VO = os.path.join(EDIT, VO_DIR)
+GAP = 0.25   # the least silence between two lines
+SLIP = float(os.environ.get("RM_DEMO_VO_SLIP", "0"))   # how far a line may start after its written time
+
 LINES = {
-    "review": [("review-1", 0.3),    # the title card
-               ("review-2", 5.0),    # bat review.json (take 1.5-2.0)
-               ("review-3", 12.6),   # the apply command, typed take 10.7-11.2, its output
-               ("review-4", 18.1),   # railreader2 paper-marked.pdf (take 15.8), the app at take ~17
-               ("review-5", 23.4),   # the zoom (take 26.5)
-               ("review-6", 28.0),   # View > Comments (take 31.0-33.8)
-               ("review-7", 36.6),   # the list scrolled (take 41.2, 44.4)
-               ("review-8", 48.4)],  # the end card
-    # notes.mp4: title 0-3.6; take 1.3-39.2 -> 3.6-41.5 (take + 2.3); end card from 41.5.
-    "notes": [("notes-1", 0.4),      # the title card
-              ("notes-2", 3.8),      # railmark paper.pdf -o notes.md (take 1.8)
-              ("notes-3", 7.8),      # bat notes.md (take 5.2)
-              ("notes-4", 13.0),     # the second page (take 10.3)
-              ("notes-5", 19.2),     # --format json (take 17.7)
-              ("notes-6", 27.6),     # --export (take 25.7)
-              ("notes-7", 34.8),     # the headings (take 32.3)
-              ("notes-8", 41.9)],    # the end card
-    # word.mp4: title 0-3.8; take 0.5-17.8 -> 3.8-21.1 (take + 3.3); take 23.6-50.4 -> 21.1-47.9
-    # (take - 2.5); end card from 47.9.
-    "word": [("word-1", 0.3),        # the title card
-             ("word-2", 5.0),        # LibreOffice, the review in the margin
-             ("word-3", 10.2),       # LibreOffice closed (take 6.6), the command typed (take 9.9)
-             ("word-4", 14.2),       # its output; the PDF opens (take 15.5)
-             ("word-5", 22.6),       # the zoom (take 26.1)
-             ("word-6", 28.9),       # the Comments pane (take 30.7-33.5)
-             ("word-7", 38.6),       # the thread scrolled into view (take 40.8, 44.0)
-             ("word-8", 48.3)],      # the end card
-    # reel.mp4 (make-reel.py): title 0-4.4, then the segments from 4.0, 10.0, 15.9, 20.5 (review),
-    # 26.6, 31.9 (notes), 37.2, 42.5, 49.1, 54.0 (word), end card from 60.1.
-    "reel": [("reel-1", 0.3),      # the title card
-             ("reel-2", 5.0),      # the plan
-             ("reel-3", 10.6),     # the apply command
-             ("reel-4", 16.0),     # the marked abstract, then the list
-             ("reel-5", 26.8),     # the notes as Markdown
-             ("reel-6", 31.1),     # JSON
-             ("reel-7", 37.5),     # the Word document
-             ("reel-8", 42.7),     # railmark --from-docx
-             ("reel-10", 49.3),    # the PDF review, every change in its place
-             ("reel-9", 54.2),     # the threads
-             ("reel-11", 60.4)],   # the end card
+    "review": [("review-1", "title+0.3"),    # the title card
+               ("review-2", "plan+1.3"),     # bat review.json
+               ("review-3", "apply+1.5"),    # the apply command typed, then its output
+               ("review-4", "open+0.3"),     # railreader2 paper-marked.pdf; the app opens
+               ("review-5", "zoom+2.3"),     # the zoom
+               ("review-6", "pane+1.3"),     # View > Side Panel > Comments
+               ("review-7", "list+0.3"),     # the list scrolled
+               ("review-8", "end+0.5")],     # the end card
+    "notes": [("notes-1", "title+0.4"),      # the title card
+              ("notes-2", "extract+0.3"),    # railmark paper.pdf -o notes.md
+              ("notes-3", "read+1.0"),       # bat notes.md
+              ("notes-4", "key:space+0.7"),  # the second page
+              ("notes-5", "json+0.9"),       # --format json
+              ("notes-6", "export+1.05"),    # --export
+              ("notes-7", "key:ctrl+l:3+1.7"),  # the headings
+              ("notes-8", "end+0.4")],       # the end card
+    "word": [("word-1", "title+0.3"),        # the title card
+             ("word-2", "1.7"),              # LibreOffice, the review in the margin
+             ("word-3", "close+0.3"),        # LibreOffice closed, the command typed
+             ("word-4", "convert+2.3"),      # its output; the PDF opens
+             ("word-5", "zoom+1.45"),        # the zoom
+             ("word-6", "pane+2.15"),        # the Comments pane
+             ("word-7", "list+2.3"),         # the thread scrolled into view
+             ("word-8", "end+0.4")],         # the end card
+    # reel.mp4 (make-reel.py): title, four review segments, two notes, four word, end card.
+    "reel": [("reel-1", "title+0.3"),             # the title card
+             ("reel-2", "review:plan+1.3"),       # the plan
+             ("reel-3", "review:apply+0.6"),      # the apply command
+             ("reel-4", "review:zoom+0.2"),       # the marked abstract, then the list
+             ("reel-5", "notes:read+0.35"),       # the notes as Markdown
+             ("reel-6", "notes:read+4.65"),       # JSON
+             ("reel-7", "word:0.9"),              # the Word document
+             ("reel-8", "word:close+0.3"),        # railmark --from-docx
+             ("reel-10", "word:zoom+0.25"),       # the PDF review, every change in its place
+             ("reel-9", "word:list+2.2"),         # the threads: the reply and the resolved comment scroll in
+             ("reel-11", "end+0.3")],             # the end card
 }
 
 
@@ -66,14 +70,17 @@ def duration(path):
 
 
 def mix(film):
-    src, out = os.path.join(EDIT, f"{film}.mp4"), os.path.join(EDIT, f"{film}-vo.mp4")
+    src, out = os.path.join(EDIT, f"{film}.mp4"), os.path.join(EDIT, f"{film}-{VO_DIR}.mp4")
     seconds = json.load(open(os.path.join(VO, "vo.json")))["lines"]
-    total, end = duration(src), 0.0
+    total, end, timeline = duration(src), 0.0, Film(film)
     args, parts = [], []
-    for i, (name, start) in enumerate(LINES[film]):
-        length = seconds[name]["seconds"]
-        if start < end + GAP:
-            sys.exit(f"{film}: {name} at {start} s starts before the line before it ends ({end:.2f} s)")
+    for i, (name, anchor) in enumerate(LINES[film]):
+        start, length = timeline.at(anchor), seconds[name]["seconds"]
+        if start < end + GAP <= start + SLIP:
+            print(f"  {name}: starts {end + GAP - start:.2f} s late")
+            start = round(end + GAP, 3)
+        if start < end + GAP - 1e-6:
+            sys.exit(f"{film}: {name} ({anchor}) at {start} s starts before the line before it ends ({end:.2f} s)")
         end = start + length
         if end > total - 0.3:
             sys.exit(f"{film}: {name} ends at {end:.2f} s, past the film's end ({total:.2f} s)")
@@ -90,5 +97,5 @@ def mix(film):
     print(f"{out}: {total:.1f} s")
 
 
-for film in sys.argv[1:] or [f for f in LINES if LINES[f]]:
+for film in sys.argv[1:] or LINES:
     mix(film)
