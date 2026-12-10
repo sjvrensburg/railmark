@@ -28,6 +28,20 @@ python3 mix-vo.py              # <film>-vo.mp4: the films with their voice-over
 Everything is written to `tools/demo/out/` (untracked); `out/edit/` holds the films, the reel and
 their `-vo` versions.
 
+Every time in the edit (a cut, a caption, a reel segment, a voice-over line) is an anchor in the
+take's input log (`edit/timeline.py`: `apply+1.5`, `key:ctrl+l:3`, `shown+1.6`, `end+0.4`), so a new
+take, a different cut or a voice of another pace is a rebuild, not a re-timing. `shown` is logged as
+RailReader2's window appears, since how long it takes to open varies from take to take.
+
+The voice is the VoxCPM2 speech server's locked voice `analyst`
+([voxcpm2-speech-server](https://github.com/sjvrensburg/voxcpm2-speech-server), on
+`127.0.0.1:8115`), with its default post: the voice isolator, which removes a steady ~197 Hz tone
+the model puts under the speech. `make-vo.py` stops if the server answers with any other post (its
+`/health` says whether the isolator is installed), and only renders lines whose words, voice or post
+changed (`RM_DEMO_VO_FORCE=1` renders them all). `RM_DEMO_VO_ENGINE=phonon` (Rail Narrator's Phonon,
+voice Maeve, as the first films had) or `=zonos` still work; `RM_DEMO_VO_DIR` keeps another voice's
+lines beside the first, and `mix-vo.py` then writes `<film>-<dir>.mp4`.
+
 ## How a take is kept apart from the real desktop
 
 - The session runs under its own `dbus-run-session`, with a rootful Xwayland inside a headless labwc
@@ -59,7 +73,8 @@ Knobs: `RM_DEMO_TERM_FONT` (21), `RM_DEMO_UI_SCALE` (2.25), `RM_DEMO_DARK` (true
 
 Needs labwc, wlr-randr, Xwayland, openbox, ptyxis, xdotool, ImageMagick, bc, bat, jq, LibreOffice,
 OpenScreen, the RailReader2 AppImage and railmark; the edit phase also needs headless Chrome,
-ffmpeg, whisper.cpp and Rail Narrator's Phonon library and model (`edit/phonon.py`, voice Maeve).
+ffmpeg, whisper.cpp and the VoxCPM2 speech server with its voice `analyst` (or Rail Narrator's
+Phonon library and model, `edit/phonon.py`, or a ZONOS3-Mini server).
 
 ## Inputs
 
@@ -67,4 +82,5 @@ ffmpeg, whisper.cpp and Rail Narrator's Phonon library and model (`edit/phonon.p
 - `inputs/highlights.json`: the reader's highlights in the notes film, written into the paper by
   railmark before the take (the same PDF annotations RailReader2 would write).
 - `inputs/make-proposal-docx.py`: the Word document of the word film. Its line spacing is Word's
-  default, 1.08: at 1.25, railmark 0.24.0 places `--from-docx` tracked changes one line too high.
+  default, 1.08. (At 1.25, railmark 0.24.0 placed `--from-docx` tracked changes one line too high:
+  #88, fixed in 0.24.1.)
