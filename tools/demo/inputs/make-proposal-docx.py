@@ -4,8 +4,8 @@ comments (a reply thread, a resolved comment, one with no range) and tracked cha
 replacement, an insertion, a deletion, a formatting change). The people and the study are made up.
 
 Hand-built OOXML, like tests/fixtures/make-review-docx.py, set in Liberation Serif so LibreOffice
-lays it out the same on every machine. Line spacing is Word's default (1.08): at 1.25, railmark
-0.24.0 places tracked changes one line too high.
+lays it out the same on every machine. Line spacing is Word's default (1.08). (At 1.25, railmark
+0.24.0 placed tracked changes one line too high: #88, fixed after 0.24.0.)
 
     make-proposal-docx.py OUT.docx
 """
