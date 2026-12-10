@@ -315,15 +315,15 @@ jcheck "first apply adds everything" "${WORK}/idem1.out" 'all(.[]; .action == "a
 "${RAILMARK[@]}" "${WORK}/idem1.pdf" --apply-markup "${WORK}/idem.json" -o "${WORK}/idem2.pdf" > "${WORK}/idem2.out" 2>/dev/null
 jcheck "second apply finds every annotation" "${WORK}/idem2.out" 'all(.[]; .action == "unchanged")'
 "${RAILMARK[@]}" "${WORK}/idem2.pdf" -o "${WORK}/idem2.md" > /dev/null 2>&1
-# 11: the fixture's 4, and the plan's 6 entries, the replace being a caret and a strikeout.
-check "no duplicates after re-apply" "${WORK}/idem2.md" "**11 annotations**"
+# 10: the fixture's 4 and the plan's 6 entries; the replace (a caret and a strikeout) counts once.
+check "no duplicates after re-apply" "${WORK}/idem2.md" "**10 annotations**"
 
 # Revising one comment updates that annotation instead of adding a second.
 sed 's/first round/second round/' "${WORK}/idem.json" > "${WORK}/idem-rev.json"
 "${RAILMARK[@]}" "${WORK}/idem2.pdf" --apply-markup "${WORK}/idem-rev.json" -o "${WORK}/idem3.pdf" > "${WORK}/idem3.out" 2>/dev/null
 jcheck "revised comment updated in place" "${WORK}/idem3.out" '.[0].action == "updated" and ([.[1:][] | .action] | all(. == "unchanged"))'
 "${RAILMARK[@]}" "${WORK}/idem3.pdf" -o "${WORK}/idem3.md" > /dev/null 2>&1
-check   "still no duplicates"    "${WORK}/idem3.md" "**11 annotations**"
+check   "still no duplicates"    "${WORK}/idem3.md" "**10 annotations**"
 check   "new comment present"    "${WORK}/idem3.md" "**Comment:** second round"
 nocheck "old comment gone"       "${WORK}/idem3.md" "first round"
 

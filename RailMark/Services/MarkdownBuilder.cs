@@ -31,6 +31,8 @@ public class MarkdownBuilder
     private readonly Dictionary<(int page, int annotIdx), List<(int page, int annotIdx)>> _replies = [];
     // Markup split over a page break: head (page, annotIdx) → its continuation on the next page.
     private Dictionary<(int page, int annotIdx), (int page, int annotIdx)> _continuations = [];
+    // Replacement strikeouts and continuation tails: counted in the summary with their head.
+    private HashSet<(int page, int annotIdx)> _foldedIntoHead = [];
 
     public MarkdownBuilder(
         AnnotationFile annotations,
@@ -224,7 +226,10 @@ public class MarkdownBuilder
         sb.AppendLine("## Summary");
         sb.AppendLine();
 
-        int total = grouped.Values.Sum(g => g.Count);
+        // Count what the reader sees as one entry once: a replacement's strikeout is folded into
+        // its caret, and a page-break tail into its head (#92). Pages still include the tails'.
+        _foldedIntoHead = [.. _caretReplacements.Values, .. _continuations.Values];
+        int total = grouped.Values.Sum(g => g.Count(IsCounted));
         int pageCount = grouped.Values.SelectMany(g => g).Select(a => a.page).Distinct().Count();
         sb.AppendLine($"**{total} annotations** across **{pageCount} pages**");
         sb.AppendLine();
@@ -235,21 +240,38 @@ public class MarkdownBuilder
         foreach (var (key, title, _) in headingOrder)
         {
             if (!grouped.TryGetValue(key, out var list)) continue;
-            sb.AppendLine($"| {title} | {Count<TextMarkupAnnotation>(list)} | {Count<TextNoteAnnotation>(list)} | {Count<RectAnnotation>(list)} | {Count<FreehandAnnotation>(list)} | {CountOther(list)} |");
+            sb.AppendLine(SummaryRow(title, list));
         }
 
         if (grouped.TryGetValue(HeadingIndex.NoHeadingKey, out var ug))
-            sb.AppendLine($"| *(Other)* | {Count<TextMarkupAnnotation>(ug)} | {Count<TextNoteAnnotation>(ug)} | {Count<RectAnnotation>(ug)} | {Count<FreehandAnnotation>(ug)} | {CountOther(ug)} |");
+            sb.AppendLine(SummaryRow("*(Other)*", ug));
 
         sb.AppendLine();
     }
 
-    private static int Count<T>(List<(int, int, Annotation a)> list) where T : Annotation
-        => list.Count(x => x.a is T);
+    private enum SummaryColumn { TextMarkup, Notes, Rectangles, Freehand, Other }
 
-    private static int CountOther(List<(int, int, Annotation a)> list)
-        => list.Count(x => x.a is not TextMarkupAnnotation and not TextNoteAnnotation
-            and not RectAnnotation and not FreehandAnnotation);
+    private string SummaryRow(string title, List<(int page, int annotIdx, Annotation annotation)> list)
+    {
+        var counts = new int[Enum.GetValues<SummaryColumn>().Length];
+        foreach (var entry in list.Where(IsCounted))
+            counts[(int)ColumnOf(entry.annotation)]++;
+        return $"| {title} | {string.Join(" | ", counts)} |";
+    }
+
+    private bool IsCounted((int page, int annotIdx, Annotation annotation) entry)
+        => !_foldedIntoHead.Contains((entry.page, entry.annotIdx));
+
+    private SummaryColumn ColumnOf(Annotation annotation) => annotation switch
+    {
+        TextMarkupAnnotation => SummaryColumn.TextMarkup,
+        // A replacement renders as its caret but is a strikeout edit: count it with the markup.
+        CaretAnnotation caret when _caretReplacements.ContainsKey(caret) => SummaryColumn.TextMarkup,
+        TextNoteAnnotation => SummaryColumn.Notes,
+        RectAnnotation => SummaryColumn.Rectangles,
+        FreehandAnnotation => SummaryColumn.Freehand,
+        _ => SummaryColumn.Other,
+    };
 
     private void EmitAnnotationGroup(
         StringBuilder sb,
@@ -518,10 +540,12 @@ public class MarkdownBuilder
         if (annotation.State != ReviewState.None)
             parts.Add(annotation.State.ToString());
 
+        // The author follows a dash, not another comma: "(p. 1, note — AI Reviewer)" (#91).
+        var label = string.Join(", ", parts);
         if (!string.IsNullOrWhiteSpace(annotation.Author))
-            parts.Add($"— {annotation.Author}");
+            label += $" — {annotation.Author}";
 
-        return $"*({string.Join(", ", parts)})*";
+        return $"*({label})*";
     }
 
     private string BoldHighlightInContext(int page, int annotIdx, string pageText, string highlightText)

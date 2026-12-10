@@ -530,6 +530,50 @@ public class MarkdownBuilderTests
         Assert.Contains("| Chapter 1 | 1 | 0 | 0 | 0 | 2 |", md);
     }
 
+    [Fact]
+    public void Summary_Counts_A_Caret_Replacement_Once_As_Text_Markup()
+    {
+        // #92: the caret was counted under Other on top of its strikeout.
+        var caret = new CaretAnnotation { X = 150, Y = 200, W = 5, H = 5, NativeId = "c", Contents = "leaps" };
+        var strike = new StrikeOutAnnotation
+        {
+            Rects = [new(50, 200, 100, 10)], NativeId = "s", InReplyTo = "c", ReplyType = AnnotationReplyType.Group,
+        };
+        var file = MakeFile([(0, [strike, caret, new CaretAnnotation { X = 300, Y = 300, W = 5, H = 5 }])]);
+
+        var md = Build(file, [H("Ch1", 0)], new() { [(0, 0)] = "jumps" }).Build();
+
+        Assert.Contains("**2 annotations**", md);
+        Assert.Contains("| Ch1 | 1 | 0 | 0 | 0 | 1 |", md);
+    }
+
+    [Fact]
+    public void Summary_Counts_A_Markup_Over_A_Page_Break_Once()
+    {
+        var file = MakeFile(
+        [
+            (0, [new HighlightAnnotation { Author = "AI", Rects = [new(10, 700, 50, 10)] }]),
+            (1, [new HighlightAnnotation { Author = "AI", Rects = [new(10, 60, 50, 10)], Subject = "Continuation" }]),
+        ]);
+
+        var md = Build(file, [H("Results", 0)], new() { [(0, 0)] = "the whole", [(1, 0)] = "measurement" }).Build();
+
+        Assert.Contains("**1 annotations** across **2 pages**", md);
+        Assert.Contains("| Results | 1 | 0 | 0 | 0 | 0 |", md);
+    }
+
+    [Fact]
+    public void Note_Label_Puts_The_Author_After_A_Dash_Not_A_Comma()
+    {
+        // #91: "(p. 1, note, — AI Reviewer)".
+        var file = MakeFile([(0, [new TextNoteAnnotation { X = 100, Y = 200, Text = "Check.", Author = "AI Reviewer" }])]);
+
+        var md = Build(file, [H("Ch1", 0)]).Build();
+
+        Assert.Contains("*(p. 1, note — AI Reviewer)*", md);
+        Assert.DoesNotContain(", —", md);
+    }
+
     // --- Text markup subtypes ---
 
     [Fact]
