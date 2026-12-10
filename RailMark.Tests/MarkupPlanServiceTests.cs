@@ -42,34 +42,39 @@ public class MarkupPlanServiceTests
         Converters = { new JsonStringEnumConverter() },
     };
 
-    // --- TextLocator.ResolveQuote ---
+    // --- First match of a quote ---
+
+    /// <summary>The first match of <paramref name="quote"/> on the page, as quote resolution sees it.</summary>
+    private static (int CharStart, int CharLength)? FirstMatch(string pageText, string quote)
+        => TextLocator.FindQuoteMatches(NormalizedText.From(pageText), quote) is [var m, ..]
+            ? (m.CharStart, m.CharLength) : null;
 
     [Fact]
-    public void ResolveQuote_Exact_Match()
+    public void FirstMatch_Exact_Match()
     {
-        var range = TextLocator.ResolveQuote("The quick brown fox jumps.", "brown fox");
+        var range = FirstMatch("The quick brown fox jumps.", "brown fox");
         Assert.NotNull(range);
         Assert.Equal("brown fox", "The quick brown fox jumps."[range!.Value.CharStart..(range.Value.CharStart + range.Value.CharLength)]);
     }
 
     [Fact]
-    public void ResolveQuote_Whitespace_Normalized_Match()
+    public void FirstMatch_Whitespace_Normalized_Match()
     {
-        var range = TextLocator.ResolveQuote("word one word  two word three", "word two");
+        var range = FirstMatch("word one word  two word three", "word two");
         Assert.NotNull(range);
     }
 
     [Fact]
-    public void ResolveQuote_Case_Insensitive()
+    public void FirstMatch_Case_Insensitive()
     {
-        var range = TextLocator.ResolveQuote("The Null Hypothesis", "the null hypothesis");
+        var range = FirstMatch("The Null Hypothesis", "the null hypothesis");
         Assert.NotNull(range);
     }
 
     [Fact]
-    public void ResolveQuote_Not_Found_Returns_Null()
+    public void FirstMatch_Not_Found_Returns_Null()
     {
-        var range = TextLocator.ResolveQuote("The quick brown fox.", "a phrase that is not present");
+        var range = FirstMatch("The quick brown fox.", "a phrase that is not present");
         Assert.Null(range);
     }
 

@@ -308,14 +308,50 @@ internal static class TextLocator
     }
 
     /// <summary>
-    /// Resolves <paramref name="quote"/> to the (CharStart, CharLength) range of its first match
-    /// within <paramref name="pageText"/>, or null if it does not occur. See
-    /// <see cref="FindQuoteMatches"/> for the matching rules.
+    /// Resolves an outline title to the place on <paramref name="pageText"/> where the heading
+    /// itself is printed. A title is usually a common phrase that body text on the same page
+    /// repeats ("a model architecture eschewing recurrence" before "3 Model Architecture"), and
+    /// matching ignores case, so the first match is often the wrong one (#89). The heading is
+    /// the match that has a line to itself, apart from a section number before it, and among
+    /// those one whose case matches the title. With no such match, the earliest match is the
+    /// best guess left.
     /// </summary>
-    internal static (int CharStart, int CharLength)? ResolveQuote(string pageText, string quote)
+    internal static (int CharStart, int CharLength)? ResolveHeading(string pageText, string title)
     {
-        var matches = FindQuoteMatches(NormalizedText.From(pageText), quote);
-        return matches.Count == 0 ? null : (matches[0].CharStart, matches[0].CharLength);
+        var matches = FindQuoteMatches(NormalizedText.From(pageText), title);
+        if (matches.Count == 0) return null;
+
+        var cleanTitle = CleanText(title);
+        var best = matches
+            .Select((m, order) => (m, order,
+                ownLine: StandsOnOwnLine(pageText, m.CharStart, m.CharLength),
+                sameCase: CleanText(pageText.Substring(m.CharStart, m.CharLength)) == cleanTitle))
+            .OrderByDescending(c => c.ownLine)
+            .ThenByDescending(c => c.sameCase)
+            .ThenBy(c => c.order)
+            .First().m;
+        return (best.CharStart, best.CharLength);
+    }
+
+    /// <summary>
+    /// Section numbering a heading line may start with before its title: "3", "3.2.", "A.1",
+    /// "IV.", "§2", "Chapter 4" — anything else on the line means the match is running text.
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex HeadingNumber = new(
+        @"^(?:(?:chapter|section|appendix|part)\s+)?(?:§\s*)?(?:\d+|[A-Z]|[IVXLCivxlc]+)(?:\.\d+)*\.?\)?$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static bool StandsOnOwnLine(string text, int start, int length)
+    {
+        int lineStart = text.LastIndexOfAny(['\n', '\r'], Math.Max(0, start - 1)) + 1;
+        if (start == 0) lineStart = 0;
+        var before = text[lineStart..start].Trim();
+        if (before.Length > 0 && !HeadingNumber.IsMatch(before)) return false;
+
+        int end = start + length;
+        int lineEnd = text.IndexOfAny(['\n', '\r'], end);
+        var after = text[end..(lineEnd < 0 ? text.Length : lineEnd)];
+        return after.All(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == '­');
     }
 
     /// <summary>

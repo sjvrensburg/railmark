@@ -640,7 +640,7 @@ foreach (var (pageIdx, annotations) in annotationFile.Pages)
             var parts = markup.Rects
                 .Select(r =>
                 {
-                    var (x0, y0, x1, y1) = TextExtractionBounds(markup, r);
+                    var (x0, y0, x1, y1) = MarkupTextBounds.For(markup, r, pageText.CharBoxes);
                     return pageText.ExtractTextInRect(x0, y0, x1, y1);
                 })
                 .Where(t => !string.IsNullOrEmpty(t))
@@ -653,7 +653,7 @@ foreach (var (pageIdx, annotations) in annotationFile.Pages)
                 highlightTexts[(pageIdx, i)] =
                     TextLocator.SpanCoveringParts(pageText.Text, parts) ?? string.Join(" ", parts);
 
-            if (FirstCharIndexIn(pageText, TextExtractionBounds(markup, markup.Rects[0])) is { } offset)
+            if (MarkupTextBounds.FirstCharIndexIn(pageText, MarkupTextBounds.For(markup, markup.Rects[0], pageText.CharBoxes)) is { } offset)
                 markupOffsets[(pageIdx, i)] = offset;
         }
     }
@@ -715,35 +715,6 @@ static string EmptyJson(string pdfPath)
 /// thin band at the baseline (see MarkupPlanService), and extracting from that band finds no
 /// characters at all — so grow it back up to the glyph box it was derived from.
 /// </summary>
-static (float X0, float Y0, float X1, float Y1) TextExtractionBounds(TextMarkupAnnotation markup, HighlightRect r)
-{
-    if (markup is not (UnderlineAnnotation or SquigglyAnnotation))
-        return (r.X, r.Y, r.X + r.W, r.Y + r.H);
-
-    // MarkupPlanService builds the band as 15% of the glyph height (floored at 2pt), so the
-    // inverse recovers the glyph box, and never shrinks it when the floor was applied.
-    var glyphHeight = MathF.Max(r.H / 0.15f, r.H);
-    var bottom = r.Y + r.H;
-    return (r.X, bottom - glyphHeight, r.X + r.W, bottom);
-}
-
-/// <summary>
-/// The lowest text index among the characters whose midpoint falls inside the rect — the same
-/// inclusion rule PageText.ExtractTextInRect uses — or null when the rect covers no characters.
-/// </summary>
-static int? FirstCharIndexIn(PageText pageText, (float X0, float Y0, float X1, float Y1) rect)
-{
-    int? first = null;
-    foreach (var box in pageText.CharBoxes)
-    {
-        var midX = (box.Left + box.Right) / 2f;
-        var midY = (box.Top + box.Bottom) / 2f;
-        if (midX < rect.X0 || midX > rect.X1 || midY < rect.Y0 || midY > rect.Y1) continue;
-        if (first is null || box.Index < first) first = box.Index;
-    }
-    return first;
-}
-
 /// <summary>
 /// Locates each outline entry's title in its own page's text so annotations can be filed under
 /// the heading that actually precedes them, rather than under whichever heading happens to come
@@ -781,7 +752,7 @@ static Dictionary<string, float> ResolveHeadingPositions(
             if (positions.ContainsKey(key)) continue;
             if (string.IsNullOrWhiteSpace(title)) continue;
 
-            var range = TextLocator.ResolveQuote(pageText, title);
+            var range = TextLocator.ResolveHeading(pageText, title);
             if (range is not null)
                 resolved.Add((key, range.Value.CharStart, range.Value.CharLength));
         }

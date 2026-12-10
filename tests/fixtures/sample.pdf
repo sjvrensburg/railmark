@@ -4,7 +4,7 @@
 << /Type /Catalog /Pages 2 0 R /Outlines 8 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R 4 0 R 16 0 R] /Count 3 >>
+<< /Type /Pages /Kids [3 0 R 4 0 R 16 0 R 18 0 R] /Count 4 >>
 endobj
 3 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 5 0 R /Annots [12 0 R] >>
@@ -73,7 +73,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
 8 0 obj
-<< /Type /Outlines /First 9 0 R /Last 11 0 R /Count 3 >>
+<< /Type /Outlines /First 9 0 R /Last 20 0 R /Count 4 >>
 endobj
 9 0 obj
 << /Title (Introduction) /Parent 8 0 R /Next 10 0 R /Dest [3 0 R /XYZ 72 720 0] >>
@@ -82,7 +82,7 @@ endobj
 << /Title (Methods) /Parent 8 0 R /Prev 9 0 R /Next 11 0 R /Dest [3 0 R /XYZ 72 576 0] >>
 endobj
 11 0 obj
-<< /Title (Results) /Parent 8 0 R /Prev 10 0 R /Dest [4 0 R /XYZ 72 720 0] >>
+<< /Title (Results) /Parent 8 0 R /Prev 10 0 R /Next 20 0 R /Dest [4 0 R /XYZ 72 720 0] >>
 endobj
 12 0 obj
 << /Type /Annot /Subtype /Square /Rect [66 690 320 732] /C [1 0 0] /CA 1 /F 4 /T (fixture) /Contents (heading box) >>
@@ -109,28 +109,59 @@ BT
 ET
 endstream
 endobj
+18 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 19 0 R >>
+endobj
+19 0 obj
+<< /Length 359 >>
+stream
+BT
+/F1 10 Tf
+72 720 Td
+(A short remark comes before the discussion of these results.) Tj
+0 -11 Td
+(Each pass reads the state h) Tj
+/F1 7 Tf -3 Ts
+(t-1) Tj
+/F1 10 Tf 0 Ts
+( and carries the past forward.) Tj
+0 -11 Td
+(Its gate opens only when a fresh input arrives at every step.) Tj
+0 -22 Td
+(Discussion) Tj
+0 -22 Td
+(The discussion closes the document.) Tj
+ET
+endstream
+endobj
+20 0 obj
+<< /Title (Discussion) /Parent 8 0 R /Prev 11 0 R /Dest [18 0 R /XYZ 72 676 0] >>
+endobj
 xref
-0 18
+0 21
 0000000000 65535 f 
 0000000015 00000 n 
 0000000080 00000 n 
-0000000150 00000 n 
-0000000293 00000 n 
-0000000450 00000 n 
-0000001082 00000 n 
-0000001472 00000 n 
-0000001569 00000 n 
-0000001641 00000 n 
-0000001739 00000 n 
-0000001845 00000 n 
-0000001939 00000 n 
-0000002073 00000 n 
-0000002239 00000 n 
-0000002405 00000 n 
-0000002571 00000 n 
-0000002699 00000 n 
+0000000157 00000 n 
+0000000300 00000 n 
+0000000457 00000 n 
+0000001089 00000 n 
+0000001479 00000 n 
+0000001576 00000 n 
+0000001648 00000 n 
+0000001746 00000 n 
+0000001852 00000 n 
+0000001959 00000 n 
+0000002093 00000 n 
+0000002259 00000 n 
+0000002425 00000 n 
+0000002591 00000 n 
+0000002719 00000 n 
+0000002858 00000 n 
+0000002986 00000 n 
+0000003397 00000 n 
 trailer
-<< /Size 18 /Root 1 0 R >>
+<< /Size 21 /Root 1 0 R >>
 startxref
-2838
+3495
 %%EOF
