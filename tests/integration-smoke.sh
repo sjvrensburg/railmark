@@ -754,6 +754,19 @@ jcheck "body text above a heading stays in the previous section" "${WORK}/tight.
 jcheck "text below the heading files under it" "${WORK}/tight.ann.json" \
     'any(.annotations[]; .comment == "below the heading" and .heading == "Discussion")'
 
+# --- 16. A compound split at its own hyphen ------------------------------------
+# "English-" / "to-German" breaks at a hyphen that belongs to the word (Core #244, RailMark #93);
+# the quote must resolve and the markup must read back with the hyphen. (The layout-aware
+# export is Core's: its block path still drops the hyphen on this fixture, so it isn't asserted.)
+section "compound split at a line end"
+cat > "${WORK}/compound.json" <<'PLAN'
+{"entries":[{"page":1,"quote":"English-to-German translation","type":"highlight","comment":"compound"}]}
+PLAN
+"${RAILMARK[@]}" "$FIXTURE" --apply-markup "${WORK}/compound.json" -o "${WORK}/compound.pdf" > /dev/null 2>&1
+"${RAILMARK[@]}" "${WORK}/compound.pdf" --format json -o - > "${WORK}/compound.ann.json" 2>/dev/null
+jcheck "compound highlight keeps its hyphen" "${WORK}/compound.ann.json" \
+    'any(.annotations[]; .comment == "compound" and .quote == "English-to-German translation")'
+
 echo ""
 if [ "$failures" -ne 0 ]; then
     echo "${failures} check(s) failed." >&2
