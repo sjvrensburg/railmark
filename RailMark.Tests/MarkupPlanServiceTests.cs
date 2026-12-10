@@ -115,6 +115,24 @@ public class MarkupPlanServiceTests
     }
 
     [Fact]
+    public void FindQuoteMatches_Keeps_The_Hyphen_Of_A_Compound_Split_At_Its_Hyphen()
+    {
+        // Core #244: "English-" / "to-German" reaches us as U+0002, but the hyphen is the word's own.
+        const string page = "on the WMT task English\u0002to-German translation, improving";
+        var match = Assert.Single(TextLocator.FindQuoteMatches(NormalizedText.From(page), "English-to-German translation"));
+
+        Assert.Equal("English\u0002to-German translation", page.Substring(match.CharStart, match.CharLength));
+        Assert.Empty(TextLocator.FindQuoteMatches(NormalizedText.From(page), "Englishto-German"));
+    }
+
+    [Fact]
+    public void CleanText_Rejoins_A_Broken_Word_But_Not_A_Compound()
+    {
+        Assert.Equal("an interpretable model", TextLocator.CleanText("an inter\u0002pretable model"));
+        Assert.Equal("an English-to-German model", TextLocator.CleanText("an English\u0002to-German model"));
+    }
+
+    [Fact]
     public void FindQuoteMatches_Spans_A_Wrap_Hyphen()
     {
         const string page = "The model is inter-\npretable in practice.";

@@ -1,4 +1,5 @@
 using System.Text;
+using RailReader.Core.Services;
 
 namespace RailMark.Services;
 
@@ -33,6 +34,17 @@ internal static class TextLocator
 
     private static bool IsHyphen(char c) => c == '-' || c == '‐' || c == '‑';
 
+    /// <summary>Whether the line-break marker at <paramref name="at"/> stands for a real hyphen.</summary>
+    private static bool KeepsHyphen(string text, int at)
+    {
+        if (at == 0) return false;
+        int end = at + 1;
+        while (end < text.Length && !char.IsWhiteSpace(text[end]) && text[end] != HyphenJoin.Marker) end++;
+        // Resolve decides on the character before the marker and the continuation up to whitespace.
+        var window = text.Substring(at - 1, end - at + 1);
+        return HyphenJoin.Resolve(window).Length == window.Length;
+    }
+
     /// <summary>
     /// Normalises <paramref name="original"/> for matching — collapses whitespace runs to a single
     /// space, drops soft hyphens and control characters, expands ligatures and smart quotes, and
@@ -52,7 +64,19 @@ internal static class TextLocator
         {
             char c = original[i];
 
-            if (c == '\u00AD' || c == '\u0002' || c == '\u0003') continue;
+            if (c == HyphenJoin.Marker)
+            {
+                // Core's shared rule (#244): "English-" / "to-German" keeps its hyphen,
+                // "inter-" / "pretable" loses it.
+                if (KeepsHyphen(original, i))
+                {
+                    map.Add(i);
+                    sb.Append('-');
+                    lastWasSpace = false;
+                }
+                continue;
+            }
+            if (c == '\u00AD' || c == '\u0003') continue;
             if (char.IsControl(c) && c != '\n' && c != '\r' && c != '\t') continue;
 
             // A hyphen ending a line, preceded by a lowercase letter, is a soft hyphen the

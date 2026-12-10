@@ -12,6 +12,9 @@ geometry can test, and nothing else:
     than by page number alone.
   * A word split across a line break by a wrap hyphen ("inter-" / "pretable"),
     so a quote of the joined word has to resolve across the break.
+  * A compound that happens to break at its own hyphen ("English-" /
+    "to-German"), which must keep the hyphen where "inter-" / "pretable"
+    loses it (Core #244, RailMark #93).
   * Curly quotes, so a quote written with straight ones has to normalise.
   * A page 2 with its own bookmark, so quotes are page-scoped.
   * A phrase that occurs twice on page 2 ("run of the experiment"), so an
@@ -91,6 +94,9 @@ page1_lines = [
     b"",
     b"Each sample was measured twice and the results were averaged. This",
     b"paragraph sits under the second heading on the same page.",
+    b"",
+    b"The tool also handled the English-",
+    b"to-German translation task without trouble.",
 ]
 
 page2_lines = [
