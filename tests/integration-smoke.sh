@@ -86,6 +86,7 @@ check "curly quotes preserved" "${WORK}/export.md" "“the best available option
 # where the hyphen had been (RailReaderCore#101) and this had to be stripped
 # before comparing; 0.56.1 emits the joined word, so assert on it directly.
 check "wrap hyphen rejoined"   "${WORK}/export.md" "interpretable in practice"
+check "compound keeps its hyphen" "${WORK}/export.md" "English-to-German translation"
 if grep -qP '[\x02\x03]' "${WORK}/export.md"; then
     echo "  FAIL export output contains soft-hyphen markers (RailReaderCore#101 regression)" >&2
     failures=$((failures + 1))
@@ -756,8 +757,8 @@ jcheck "text below the heading files under it" "${WORK}/tight.ann.json" \
 
 # --- 16. A compound split at its own hyphen ------------------------------------
 # "English-" / "to-German" breaks at a hyphen that belongs to the word (Core #244, RailMark #93);
-# the quote must resolve and the markup must read back with the hyphen. (The layout-aware
-# export is Core's: its block path still drops the hyphen on this fixture, so it isn't asserted.)
+# the quote must resolve and the markup must read back with the hyphen, and the export must
+# keep it too, with a layout model or without (Core #248, RailMark #100).
 section "compound split at a line end"
 cat > "${WORK}/compound.json" <<'PLAN'
 {"entries":[{"page":1,"quote":"English-to-German translation","type":"highlight","comment":"compound"}]}

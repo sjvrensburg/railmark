@@ -76,7 +76,7 @@ internal static class TextLocator
                 }
                 continue;
             }
-            if (c == '\u00AD' || c == '\u0003') continue;
+            if (c is '\u00AD' or '\u0003' or UnmappedGlyph) continue;
             if (char.IsControl(c) && c != '\n' && c != '\r' && c != '\t') continue;
 
             // A hyphen ending a line, preceded by a lowercase letter, is a soft hyphen the
@@ -528,7 +528,10 @@ internal static class TextLocator
         return true;
     }
 
-    private static bool IsInvisible(char c) => c is '\u00AD' or '\u0002' or '\u0003';
+    /// <summary>What PDFium (162 on) extracts for a glyph with no Unicode mapping; export strips it too.</summary>
+    private const char UnmappedGlyph = '\uFFFF';
+
+    private static bool IsInvisible(char c) => c is '\u00AD' or '\u0002' or '\u0003' or UnmappedGlyph;
 
     /// <summary>
     /// The normalised text around <paramref name="match"/>, with the match itself bracketed as
