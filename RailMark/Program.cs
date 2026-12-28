@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RailReader.Core;
 using RailReader.Core.Models;
 using RailReader.Core.Services;
 using RailReader.Export;
@@ -319,6 +320,8 @@ if (!stdoutMode && markupPlanPath == null && !fromDocx)
         : Path.ChangeExtension(pdfPath, null) + (jsonFormat ? "-annotations.json" : "-annotations.md");
 
 // Initialise PDFium native library
+// Core's readers return an empty result for a page PDFium can't load; its warning is the only sign.
+RailReaderLogging.Logger = new StderrLogger(Console.Error);
 PdfiumResolver.Initialize();
 var factory = new SkiaPdfServiceFactory();
 

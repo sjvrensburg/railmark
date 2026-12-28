@@ -773,6 +773,10 @@ public class MarkdownBuilderTests
     }
 
     [Fact]
+    public void CleanText_Removes_Unmapped_Glyphs()
+        => Assert.Equal("a formula here", MarkdownBuilder.CleanText("a form\uFFFFula \uFFFF here"));
+
+    [Fact]
     public void CleanText_Collapses_Whitespace()
     {
         var input = "word one  word   two\r\nword\tthree";

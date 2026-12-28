@@ -4,7 +4,8 @@ using RailReader.Core.Services;
 namespace RailMark.Services;
 
 /// <summary>
-/// Passes <c>--export</c>'s warnings and errors (failed VLM blocks, a failed page) to stderr.
+/// Passes Core's warnings and errors (a document or page PDFium can't load, and <c>--export</c>'s
+/// failed VLM blocks) to stderr, in every mode.
 /// Debug and info are dropped: the progress lines already say what is happening.
 /// </summary>
 internal sealed class StderrLogger(TextWriter writer) : ILogger
