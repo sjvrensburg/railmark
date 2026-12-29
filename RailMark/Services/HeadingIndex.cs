@@ -85,6 +85,7 @@ internal sealed class HeadingIndex
         RectAnnotation r => r.Y,
         CaretAnnotation c => c.Y,
         FreeTextAnnotation f => f.Y,
+        ImageAnnotation i => i.Y,
         FreehandAnnotation f => f.Points.Count > 0 ? f.Points.Min(p => p.Y) : 0,
         _ => 0
     };

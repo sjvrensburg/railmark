@@ -342,6 +342,34 @@ public class ScreenshotServiceTests
     }
 
     [Fact]
+    public async Task CropAnnotations_Saves_A_Picture_As_It_Is_And_Skips_An_Unreadable_One()
+    {
+        var pdf = new FakeRegionPdfService();
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2], png = [0x89, 0x50, 0x4E, 0x47, 3, 4];
+        var file = FileWith(
+            new ImageAnnotation { X = 100, Y = 20, W = 200, H = 40, Data = jpeg },
+            new ImageAnnotation { X = 100, Y = 90, W = 200, H = 40, Data = png },
+            new ImageAnnotation { X = 100, Y = 200, W = 200, H = 40 });
+        var dir = NewImageDir();
+
+        try
+        {
+            var images = await ScreenshotService.CropAnnotationsAsync(pdf, file, dir);
+
+            Assert.Equal(2, images.Count);
+            Assert.EndsWith(".jpg", images[(0, 0)]);
+            Assert.EndsWith(".png", images[(0, 1)]);
+            Assert.Equal(jpeg, File.ReadAllBytes(images[(0, 0)]));
+            Assert.Equal(png, File.ReadAllBytes(images[(0, 1)]));
+            Assert.Empty(pdf.Requests);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task CropAnnotations_Gives_Merged_Freehand_Strokes_One_Shared_Image()
     {
         var pdf = new FakeRegionPdfService();

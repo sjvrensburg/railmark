@@ -585,7 +585,8 @@ if (pagesArg != null)
 
 // Apply colour filter
 if (colorFilter != null)
-    annotationFile = AnnotationFilter.Where(annotationFile, a => colorFilter.Contains(NormalizeColor(a.Color)));
+    annotationFile = AnnotationFilter.Where(annotationFile,
+        a => a is not ImageAnnotation && colorFilter.Contains(NormalizeColor(a.Color))); // a picture has no colour
 
 // Apply author and date filters
 if (authorArg != null || excludeAuthorArg != null)
@@ -857,7 +858,7 @@ static void PrintUsage()
           --since <date>       Only include annotations created or last modified on or after
                                <date> (e.g. 2026-09-01 or 2026-09-01T14:30; local time unless
                                an offset is given). Annotations without a date are left out
-          --images             Include cropped screenshots for rect/freehand annotations
+          --images             Include cropped screenshots for rect/freehand annotations, and pictures
           --format <markdown|json>
                                Annotation-mode output format (default: markdown). json emits
                                one record per annotation, shaped like a markup-plan entry

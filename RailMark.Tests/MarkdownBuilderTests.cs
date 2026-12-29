@@ -429,6 +429,35 @@ public class MarkdownBuilderTests
         Assert.Contains("*(p. 1, free text)*", md);
     }
 
+    // --- Pictures ---
+
+    [Fact]
+    public void Picture_Is_Filed_By_Position_With_Its_Comment()
+    {
+        var picture = new ImageAnnotation { X = 100, Y = 500, W = 200, H = 50, Contents = "Use this figure" };
+        var file = MakeFile([(0, [picture])]);
+        var outline = new List<OutlineEntry> { H("Upper", 0), H("Lower", 0) };
+        var positions = new Dictionary<string, float> { [HeadingIndex.Key("Upper", 0)] = 50, [HeadingIndex.Key("Lower", 0)] = 400 };
+
+        var md = Build(file, outline, headingPositions: positions).Build();
+
+        Assert.Contains("| Lower | 0 | 0 | 0 | 0 | 1 |", md);
+        Assert.Contains("use `--images` to include it", md);
+        Assert.Contains("**Comment:** Use this figure", md);
+        Assert.Contains("*(p. 1, picture)*", md);
+    }
+
+    [Fact]
+    public void Picture_Is_Embedded_With_Images()
+    {
+        var file = MakeFile([(0, [new ImageAnnotation { X = 100, Y = 200, W = 200, H = 50 }])]);
+
+        var md = Build(file, images: new() { [(0, 0)] = "/tmp/out/annotation_001.jpg" }, imageRelDir: "notes-images").Build();
+
+        Assert.Contains("![Picture, p. 1](notes-images/annotation_001.jpg)", md);
+        Assert.DoesNotContain("--images", md);
+    }
+
     // --- Heading grouping ---
 
     [Fact]
