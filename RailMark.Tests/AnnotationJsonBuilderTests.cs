@@ -54,6 +54,17 @@ public class AnnotationJsonBuilderTests
         Assert.Equal(0.35f, record.Opacity);
     }
 
+    [Fact]
+    public void Picture_Has_No_Colour_Or_Opacity()
+    {
+        var file = MakeFile((0, new ImageAnnotation { X = 10, Y = 100, W = 50, H = 50 }));
+
+        var record = Assert.Single(new AnnotationJsonBuilder(file, "doc.pdf", []).BuildExport().Annotations);
+
+        Assert.Null(record.Color);
+        Assert.Null(record.Opacity);
+    }
+
     [Theory]
     [InlineData(typeof(HighlightAnnotation), "highlight")]
     [InlineData(typeof(UnderlineAnnotation), "underline")]
@@ -64,6 +75,7 @@ public class AnnotationJsonBuilderTests
     [InlineData(typeof(FreehandAnnotation), "freehand")]
     [InlineData(typeof(CaretAnnotation), "caret")]
     [InlineData(typeof(FreeTextAnnotation), "freetext")]
+    [InlineData(typeof(ImageAnnotation), "image")]
     public void TypeName_Matches_Plan_Vocabulary(Type type, string expected)
         => Assert.Equal(expected, AnnotationJsonBuilder.TypeName((Annotation)Activator.CreateInstance(type)!));
 

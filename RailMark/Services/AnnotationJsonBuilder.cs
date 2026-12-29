@@ -120,8 +120,9 @@ public class AnnotationJsonBuilder(
                 Occurrence = quote != null && endPage == null ? Occurrence(page, annotIdx, quote) : null,
                 Comment = NullIfEmpty(comment),
                 Replacement = replacement,
-                Color = annotation.Color,
-                Opacity = MathF.Round(annotation.Opacity, 2),
+                // Neither means anything on a picture, whose model holds only their defaults.
+                Color = annotation is ImageAnnotation ? null : annotation.Color,
+                Opacity = annotation is ImageAnnotation ? null : MathF.Round(annotation.Opacity, 2),
                 Author = NullIfEmpty(annotation.Author) ?? NullIfEmpty(replacingCaret?.Author),
                 Heading = headings.TitleOf(headings.KeyFor(page, HeadingIndex.SortY(annotation))),
                 // A replacement's link to its caret is how the pair is stored, not a reply.
@@ -172,6 +173,7 @@ public class AnnotationJsonBuilder(
         FreehandAnnotation => "freehand",
         CaretAnnotation => "caret",
         FreeTextAnnotation => "freetext",
+        ImageAnnotation => "image",
         _ => annotation.GetType().Name,
     };
 

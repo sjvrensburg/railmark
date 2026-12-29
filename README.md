@@ -114,7 +114,7 @@ Options:
   --since <date>       Only include annotations created or last modified on or after
                        <date> (e.g. 2026-09-01 or 2026-09-01T14:30; local time unless
                        an offset is given). Annotations without a date are left out
-  --images             Include cropped screenshots for rect/freehand annotations
+  --images             Include cropped screenshots for rect/freehand annotations, and pictures
   --format <markdown|json>
                        Annotation-mode output format (default: markdown). json emits
                        one record per annotation, shaped like a markup-plan entry
@@ -179,7 +179,7 @@ railmark document.pdf -o notes.md
 railmark document.pdf -o notes.md --images
 ```
 
-This creates `notes.md` and a `notes-images/` directory with cropped screenshots of rectangle and freehand annotations.
+This creates `notes.md` and a `notes-images/` directory with cropped screenshots of rectangle and freehand annotations, and the pictures placed on the page in RailReader2.
 
 ### Specific pages or colours
 

@@ -1128,6 +1128,7 @@ public static class MarkupPlanService
         RectAnnotation r => Box(r.X, r.Y, r.W, r.H),
         CaretAnnotation c => Box(c.X, c.Y, c.W, c.H),
         FreeTextAnnotation f => Box(f.X, f.Y, f.W, f.H),
+        ImageAnnotation i => Box(i.X, i.Y, i.W, i.H),
         _ => Box(0, HeadingIndex.SortY(annotation), (float)page.Width, 1f),
     };
 

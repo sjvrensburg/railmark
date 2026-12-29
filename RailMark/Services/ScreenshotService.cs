@@ -20,7 +20,8 @@ public static class ScreenshotService
     /// page (<see cref="PdfRegionRendering.RenderRegionPixmap"/>, which falls back to rendering
     /// the page and cropping on a backend without region rendering).
     /// Freehand annotations on the same page are grouped when spatially close,
-    /// producing one combined screenshot per group.
+    /// producing one combined screenshot per group. A picture placed on the page is saved as it is:
+    /// the renderer paints page content only, so a crop would show what lies under it.
     /// Returns a mapping of (0-based pageIndex, annotationIndex) → saved image path.
     /// </summary>
     public static Task<Dictionary<(int page, int annotIdx), string>> CropAnnotationsAsync(
@@ -45,6 +46,15 @@ public static class ScreenshotService
                         break;
                     case FreehandAnnotation:
                         freehandIndices.Add(i);
+                        break;
+                    // Data is empty when Core couldn't read the picture out of the PDF.
+                    case ImageAnnotation { Data.Length: > 0 } image:
+                        imageCounter++;
+                        // Core holds either a JPEG or a PNG file.
+                        var extension = image.Data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8]) ? "jpg" : "png";
+                        var picturePath = Path.Combine(imageDir, $"annotation_{imageCounter:D3}.{extension}");
+                        File.WriteAllBytes(picturePath, image.Data);
+                        result[(pageIdx, i)] = picturePath;
                         break;
                 }
             }

@@ -319,6 +319,9 @@ public class MarkdownBuilder
             case FreeTextAnnotation freeText:
                 EmitFreeText(sb, page, freeText);
                 break;
+            case ImageAnnotation image:
+                EmitImage(sb, page, annotIdx, image);
+                break;
         }
     }
 
@@ -515,6 +518,29 @@ public class MarkdownBuilder
         }
 
         sb.AppendLine($"> {GetLabel(page, "free text")}");
+        sb.AppendLine();
+    }
+
+    private void EmitImage(StringBuilder sb, int page, int annotIdx, ImageAnnotation image)
+    {
+        if (TryGetImagePath(page, annotIdx, out var imagePath))
+        {
+            sb.AppendLine($"![Picture, p. {page + 1}]({imagePath})");
+            sb.AppendLine();
+        }
+        else
+        {
+            sb.AppendLine("> *[Picture — use `--images` to include it]*");
+            sb.AppendLine(">");
+        }
+
+        if (!string.IsNullOrWhiteSpace(image.Contents))
+        {
+            sb.AppendLine($"> **Comment:** {image.Contents}");
+            sb.AppendLine(">");
+        }
+
+        sb.AppendLine($"> {GetLabel(page, "picture")}");
         sb.AppendLine();
     }
 
