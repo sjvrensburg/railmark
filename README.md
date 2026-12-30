@@ -167,6 +167,10 @@ Options:
   -h, --help           Show this help
 ```
 
+A PDF that can't be opened (damaged, or needing a password) is an error in every mode: one line on
+stderr, exit code `1`, and no output file. A PDF that opens but has no annotations exits `0`; a
+single page that can't be read is a warning on stderr.
+
 ### Annotations to Markdown
 
 ```bash

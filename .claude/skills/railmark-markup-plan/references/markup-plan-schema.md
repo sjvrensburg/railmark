@@ -203,6 +203,6 @@ Annotation mode shows replies threaded under their parent, and its JSON reports 
 | `update` | Echoed for `update` entries (and for a failed one); `quote` and `type` are then absent. |
 | `context` | **`--dry-run` only.** The page text around the match, with the match in `[[…]]` — for a split quote, both halves, separated by `‖`. Read it to confirm the quote landed on the passage you meant. |
 
-A human-readable summary, per-failure lines and per-warning lines are printed to **stderr**. Exit code `0` means every entry resolved (and was written, unless `--dry-run` was passed); exit code `2` means one or more entries failed to resolve — well-formed entries are still applied. Exit code `1` is a hard error (bad JSON, missing file, or a write failure) and nothing is written. Warnings do not change the exit code.
+A human-readable summary, per-failure lines and per-warning lines are printed to **stderr**. Exit code `0` means every entry resolved (and was written, unless `--dry-run` was passed); exit code `2` means one or more entries failed to resolve — well-formed entries are still applied. Exit code `1` is a hard error (bad JSON, a missing file, a PDF that can't be opened because it is damaged or needs a password, or a write failure) and nothing is written. Warnings do not change the exit code.
 
 Run `railmark --version` to check the installed version when filing a bug report.
