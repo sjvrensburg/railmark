@@ -805,6 +805,7 @@ fi
 # So must an --export page range outside the document, which once emptied the output file first.
 check_refused "--export: page range outside the document" "$FIXTURE" "out of range" --export --no-vlm --pages 99-100
 check_refused "--export: malformed page range" "$FIXTURE" "x-y" --export --no-vlm --pages x-y
+check_refused "annotation mode: malformed page range" "$FIXTURE" "Invalid --pages value: 'x-y'" --pages 1,x-y
 # A readable PDF without annotations is still a success, with an empty JSON result.
 printf '%s\n' '%PDF-1.4' '1 0 obj' '<< /Type /Catalog /Pages 2 0 R >>' 'endobj' \
     '2 0 obj' '<< /Type /Pages /Kids [3 0 R] /Count 1 >>' 'endobj' \

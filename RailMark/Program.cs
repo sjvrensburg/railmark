@@ -262,6 +262,17 @@ if ((authorArg ?? excludeAuthorArg ?? sinceArg) != null && (exportMode || markup
     return 1;
 }
 
+List<(int First, int Last)>? pageRanges = null;
+if (pagesArg != null && !exportMode) // --export parses its own, stricter range, against the page count
+{
+    pageRanges = AnnotationFilter.ParsePages(pagesArg, out var invalidPages);
+    if (pageRanges == null)
+    {
+        Console.Error.WriteLine($"Error: Invalid --pages value: '{invalidPages}' (expected e.g. 1,3,5-10 or 5-)");
+        return 1;
+    }
+}
+
 DateTimeOffset? since = null;
 if (sinceArg != null)
 {
@@ -596,12 +607,10 @@ if (annotationFile == null || !annotationFile.Pages.Any(p => p.Value.Count > 0))
     return 0;
 }
 
-// Apply page range filter (CLI pages are 1-based; AnnotationFile keys are 0-based)
-if (pagesArg != null)
+// Apply page range filter
+if (pageRanges != null)
 {
-    int maxPage = annotationFile.Pages.Keys.Max() + 2;
-    var allowed = new HashSet<int>(ParsePageRange(pagesArg, maxPage).Select(p => p - 1));
-    annotationFile = FilterPages(annotationFile, (pageIdx, _) => allowed.Contains(pageIdx));
+    annotationFile = AnnotationFilter.ByPages(annotationFile, pageRanges);
 }
 
 // Apply colour filter
@@ -804,18 +813,6 @@ static Dictionary<string, float> ResolveHeadingPositions(
     return positions;
 }
 
-static AnnotationFile FilterPages(AnnotationFile src, Func<int, List<Annotation>, bool> pred)
-{
-    var dst = new AnnotationFile
-    {
-        Version = src.Version, SourcePdf = src.SourcePdf,
-        SourcePdfPath = src.SourcePdfPath, Bookmarks = src.Bookmarks,
-    };
-    foreach (var (k, v) in src.Pages)
-        if (pred(k, v)) dst.Pages[k] = v;
-    return dst;
-}
-
 static string[] SplitList(string input)
     => input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -836,27 +833,6 @@ static string NormalizeColor(string color)
     var c = color.TrimStart('#').ToLowerInvariant();
     if (c.Length == 3) c = $"{c[0]}{c[0]}{c[1]}{c[1]}{c[2]}{c[2]}";
     return c;
-}
-
-static List<int> ParsePageRange(string range, int maxPage)
-{
-    var pages = new List<int>();
-    foreach (var part in range.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-    {
-        if (part.Contains('-'))
-        {
-            var bounds = part.Split('-', 2);
-            var start = int.Parse(bounds[0]);
-            var end = bounds.Length > 1 && !string.IsNullOrEmpty(bounds[1])
-                ? int.Parse(bounds[1]) : maxPage;
-            for (int p = start; p <= end; p++) pages.Add(p);
-        }
-        else
-        {
-            pages.Add(int.Parse(part));
-        }
-    }
-    return pages;
 }
 
 static void PrintUsage()

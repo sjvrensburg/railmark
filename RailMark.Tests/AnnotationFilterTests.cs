@@ -66,4 +66,35 @@ public class AnnotationFilterTests
         Assert.Equal(["edited", "new"], Contents(filtered));
         Assert.Equal(1, undated);
     }
+
+    [Theory]
+    [InlineData("2", new[] { 1 })]
+    [InlineData("1,3-4", new[] { 0, 2, 3 })]
+    [InlineData("4-", new[] { 3, 4 })]
+    [InlineData(" 2 - 3 ,", new[] { 1, 2 })]
+    [InlineData("5-2147483647", new[] { 4 })]
+    [InlineData("99", new int[0])]
+    [InlineData("3-1", new int[0])]
+    public void ByPages_Keeps_The_Pages_In_Range(string pages, int[] expected)
+    {
+        var file = new AnnotationFile { SourcePdf = "doc.pdf" };
+        for (int i = 0; i < 5; i++) file.Pages[i] = [new HighlightAnnotation()];
+
+        var ranges = AnnotationFilter.ParsePages(pages, out var invalid);
+
+        Assert.Null(invalid);
+        Assert.Equal(expected, AnnotationFilter.ByPages(file, ranges!).Pages.Keys.Order());
+    }
+
+    [Theory]
+    [InlineData("abc", "abc")]
+    [InlineData("1,x-y,3", "x-y")]
+    [InlineData("1-z", "1-z")]
+    [InlineData("-5", "-5")]
+    [InlineData("99999999999", "99999999999")]
+    public void ParsePages_Names_The_Part_It_Cannot_Read(string pages, string expected)
+    {
+        Assert.Null(AnnotationFilter.ParsePages(pages, out var invalid));
+        Assert.Equal(expected, invalid);
+    }
 }
