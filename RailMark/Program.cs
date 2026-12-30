@@ -516,6 +516,14 @@ if (exportMode)
         }
     }
 
+    // ExportAsync checks the range too, but only once the output file has been opened and emptied.
+    var (_, rangeError) = PageRangeParser.Parse(pagesArg, pdf.PageCount);
+    if (rangeError != null)
+    {
+        Console.Error.WriteLine($"Error: {rangeError}");
+        return 1;
+    }
+
     Console.Error.WriteLine($"Exporting: {Path.GetFileName(pdfPath)}");
     if (vlmConfig != null)
         Console.Error.WriteLine($"  VLM: {vlmConfig.Model} ({(vlmConfig.Provider == VlmProvider.Anthropic ? "anthropic" : "openai")})");
@@ -555,7 +563,7 @@ if (exportMode)
     catch (Exception ex)
     {
         // Per-page failures are already caught and inlined by MarkdownExportService, so
-        // reaching here means the export aborted outright (e.g. bad --pages range) rather than
+        // reaching here means the export aborted outright (e.g. an unwritable output) rather than
         // silently truncating — surface it clearly instead of a raw stack trace and a
         // misleading exit code 0.
         Console.Error.WriteLine($"Error: Export failed: {ex.Message}");

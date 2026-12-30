@@ -771,9 +771,9 @@ jcheck "compound highlight keeps its hyphen" "${WORK}/compound.ann.json" \
 # --- 17. A PDF that can't be opened --------------------------------------------
 # Every mode must say so in one line and exit 1, leaving an existing output file alone (#103).
 # Annotation mode once reported "No annotations found" and exited 0; --apply-markup crashed.
-section "unreadable PDFs"
+section "unreadable PDFs and page ranges"
 echo '{"entries":[{"page":1,"quote":"measured twice","type":"highlight"}]}' > "${WORK}/unread.json"
-check_unreadable() {
+check_refused() {
     local label="$1" file="$2" reason="$3" status
     shift 3
     echo "keep" > "${WORK}/unread.out"
@@ -787,21 +787,24 @@ check_unreadable() {
         failures=$((failures + 1))
     fi
 }
-check_unreadable_modes() {
-    check_unreadable "$1: annotation mode" "$2" "$3"
-    check_unreadable "$1: --format json" "$2" "$3" --format json
-    check_unreadable "$1: --export" "$2" "$3" --export --no-vlm
-    check_unreadable "$1: --apply-markup" "$2" "$3" --apply-markup "${WORK}/unread.json"
-    check_unreadable "$1: --apply-markup --dry-run" "$2" "$3" --apply-markup "${WORK}/unread.json" --dry-run
+check_refused_modes() {
+    check_refused "$1: annotation mode" "$2" "$3"
+    check_refused "$1: --format json" "$2" "$3" --format json
+    check_refused "$1: --export" "$2" "$3" --export --no-vlm
+    check_refused "$1: --apply-markup" "$2" "$3" --apply-markup "${WORK}/unread.json"
+    check_refused "$1: --apply-markup --dry-run" "$2" "$3" --apply-markup "${WORK}/unread.json" --dry-run
 }
 echo "not a PDF" > "${WORK}/damaged.pdf"
-check_unreadable_modes "damaged" "${WORK}/damaged.pdf" "not a valid PDF"
+check_refused_modes "damaged" "${WORK}/damaged.pdf" "not a valid PDF"
 if command -v qpdf > /dev/null; then
     qpdf --encrypt secret owner 256 -- "$FIXTURE" "${WORK}/locked.pdf"
-    check_unreadable_modes "password-protected" "${WORK}/locked.pdf" "password-protected"
+    check_refused_modes "password-protected" "${WORK}/locked.pdf" "password-protected"
 else
     echo "  SKIP password-protected PDF (no qpdf)"
 fi
+# So must an --export page range outside the document, which once emptied the output file first.
+check_refused "--export: page range outside the document" "$FIXTURE" "out of range" --export --no-vlm --pages 99-100
+check_refused "--export: malformed page range" "$FIXTURE" "x-y" --export --no-vlm --pages x-y
 # A readable PDF without annotations is still a success, with an empty JSON result.
 printf '%s\n' '%PDF-1.4' '1 0 obj' '<< /Type /Catalog /Pages 2 0 R >>' 'endobj' \
     '2 0 obj' '<< /Type /Pages /Kids [3 0 R] /Count 1 >>' 'endobj' \
