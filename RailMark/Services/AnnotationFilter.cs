@@ -24,6 +24,45 @@ internal static class AnnotationFilter
     }
 
     /// <summary>
+    /// Parses a <c>--pages</c> value: 1-based pages and ranges, comma-separated, where <c>5-</c> runs
+    /// to the end of the document. Returns null, with the offending part in
+    /// <paramref name="invalid"/>, when a part is not a page or range. Page numbers outside the
+    /// document are allowed; they match nothing.
+    /// </summary>
+    public static List<(int First, int Last)>? ParsePages(string pages, out string? invalid)
+    {
+        var ranges = new List<(int First, int Last)>();
+        foreach (var part in pages.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var bounds = part.Split('-', 2, StringSplitOptions.TrimEntries);
+            int last = int.MaxValue;
+            if (!int.TryParse(bounds[0], out int first)
+                || (bounds.Length == 2 && bounds[1].Length > 0 && !int.TryParse(bounds[1], out last)))
+            {
+                invalid = part;
+                return null;
+            }
+            ranges.Add((first, bounds.Length == 1 ? first : last));
+        }
+        invalid = null;
+        return ranges;
+    }
+
+    /// <summary>Keeps the pages inside any of the 1-based <paramref name="ranges"/>.</summary>
+    public static AnnotationFile ByPages(AnnotationFile src, IReadOnlyList<(int First, int Last)> ranges)
+    {
+        var dst = new AnnotationFile
+        {
+            Version = src.Version, SourcePdf = src.SourcePdf,
+            SourcePdfPath = src.SourcePdfPath, Bookmarks = src.Bookmarks,
+        };
+        foreach (var (pageIdx, annotations) in src.Pages) // keys are 0-based
+            if (ranges.Any(r => pageIdx + 1 >= r.First && pageIdx + 1 <= r.Last))
+                dst.Pages[pageIdx] = annotations;
+        return dst;
+    }
+
+    /// <summary>
     /// Keeps annotations by any of <paramref name="include"/> (when given) and none of
     /// <paramref name="exclude"/>. Names compare case-insensitively: this only narrows what is
     /// reported. An annotation with no author never matches an include list, and is never excluded.
