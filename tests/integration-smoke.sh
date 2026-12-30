@@ -768,6 +768,55 @@ PLAN
 jcheck "compound highlight keeps its hyphen" "${WORK}/compound.ann.json" \
     'any(.annotations[]; .comment == "compound" and .quote == "English-to-German translation")'
 
+# --- 17. A PDF that can't be opened --------------------------------------------
+# Every mode must say so in one line and exit 1, leaving an existing output file alone (#103).
+# Annotation mode once reported "No annotations found" and exited 0; --apply-markup crashed.
+section "unreadable PDFs"
+echo '{"entries":[{"page":1,"quote":"measured twice","type":"highlight"}]}' > "${WORK}/unread.json"
+check_unreadable() {
+    local label="$1" file="$2" reason="$3" status
+    shift 3
+    echo "keep" > "${WORK}/unread.out"
+    status=0
+    "${RAILMARK[@]}" "$file" "$@" -o "${WORK}/unread.out" > "${WORK}/unread.stdout" 2> "${WORK}/unread.err" || status=$?
+    if [ "$status" -eq 1 ] && [ "$(cat "${WORK}/unread.out")" = "keep" ] && [ ! -s "${WORK}/unread.stdout" ] \
+        && [ "$(wc -l < "${WORK}/unread.err")" -eq 1 ] && grep -q "^Error: .*${reason}" "${WORK}/unread.err"; then
+        echo "  ok   ${label}"
+    else
+        echo "  FAIL ${label} — exit ${status}, stderr: $(head -c 300 "${WORK}/unread.err")" >&2
+        failures=$((failures + 1))
+    fi
+}
+check_unreadable_modes() {
+    check_unreadable "$1: annotation mode" "$2" "$3"
+    check_unreadable "$1: --format json" "$2" "$3" --format json
+    check_unreadable "$1: --export" "$2" "$3" --export --no-vlm
+    check_unreadable "$1: --apply-markup" "$2" "$3" --apply-markup "${WORK}/unread.json"
+    check_unreadable "$1: --apply-markup --dry-run" "$2" "$3" --apply-markup "${WORK}/unread.json" --dry-run
+}
+echo "not a PDF" > "${WORK}/damaged.pdf"
+check_unreadable_modes "damaged" "${WORK}/damaged.pdf" "not a valid PDF"
+if command -v qpdf > /dev/null; then
+    qpdf --encrypt secret owner 256 -- "$FIXTURE" "${WORK}/locked.pdf"
+    check_unreadable_modes "password-protected" "${WORK}/locked.pdf" "password-protected"
+else
+    echo "  SKIP password-protected PDF (no qpdf)"
+fi
+# A readable PDF without annotations is still a success, with an empty JSON result.
+printf '%s\n' '%PDF-1.4' '1 0 obj' '<< /Type /Catalog /Pages 2 0 R >>' 'endobj' \
+    '2 0 obj' '<< /Type /Pages /Kids [3 0 R] /Count 1 >>' 'endobj' \
+    '3 0 obj' '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>' 'endobj' \
+    'trailer' '<< /Root 1 0 R /Size 4 >>' '%%EOF' > "${WORK}/blank.pdf"
+status=0
+"${RAILMARK[@]}" "${WORK}/blank.pdf" --format json -o - > "${WORK}/blank.json" 2> "${WORK}/blank.err" || status=$?
+if [ "$status" -eq 0 ]; then
+    echo "  ok   PDF without annotations exits 0"
+else
+    echo "  FAIL PDF without annotations — exit ${status}: $(head -c 300 "${WORK}/blank.err")" >&2
+    failures=$((failures + 1))
+fi
+jcheck "PDF without annotations gives an empty result" "${WORK}/blank.json" '.annotations == []'
+
 echo ""
 if [ "$failures" -ne 0 ]; then
     echo "${failures} check(s) failed." >&2

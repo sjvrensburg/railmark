@@ -335,6 +335,20 @@ AnnotationService.Default.OnResolverFailure = (path, ex) =>
 if (fromDocx)
     return DocxImport.Run(pdfPath, outputPath ?? Path.ChangeExtension(pdfPath, ".pdf"), sofficePath, keepBaseDocx, factory);
 
+// Open the PDF before any mode starts, so one that can't be opened is the same error in all of them:
+// the annotation store reads it as a PDF without annotations, and --export would already have
+// emptied the output file. A single unreadable page is only a warning (logged by Core).
+IPdfService pdf;
+try
+{
+    pdf = factory.CreatePdfService(pdfPath);
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"Error: {ex.Message}");
+    return 1;
+}
+
 // --- Apply-markup mode: write AI-authored PDF markup from a JSON plan ---
 if (markupPlanPath != null)
 {
@@ -375,7 +389,6 @@ if (markupPlanPath != null)
         ? pdfPath
         : outputPath ?? Path.ChangeExtension(pdfPath, null) + "-marked.pdf";
 
-    var markupPdf = factory.CreatePdfService(pdfPath);
     var markupTextService = new PdfTextService();
 
     AnnotationFile? existing;
@@ -392,7 +405,7 @@ if (markupPlanPath != null)
 
     (AnnotationFile, MarkupPlanApplyResult) ResolvePlan(AnnotationFile? existingAnnotations, bool carets)
         => MarkupPlanService.Resolve(
-            plan, markupPdf, markupTextService, existingAnnotations, includeContext: dryRun, replaceAuthor: replaceAuthor,
+            plan, pdf, markupTextService, existingAnnotations, includeContext: dryRun, replaceAuthor: replaceAuthor,
             replaceUnauthored: replaceUnauthored, removeIds: removeIds,
             defaultOpacity: opacityArg, carets: carets);
     var (annotationFileToSave, applyResult) = ResolvePlan(existing, carets: true);
@@ -611,7 +624,6 @@ if (totalAnnotations == 0)
     return 0;
 }
 
-var pdf = factory.CreatePdfService(pdfPath);
 var textService = new PdfTextService();
 
 // Pre-extract per-page text and marked-up text from PDF character boxes. Every text-markup
