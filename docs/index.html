@@ -89,7 +89,7 @@ li { margin-bottom: 0.4em; }
 /* Header */
 .top {
   display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-  padding: 1.25rem 0; border-bottom: 1px solid var(--rule);
+  padding-block: 1.25rem; border-bottom: 1px solid var(--rule);
 }
 .top .name { font-weight: 700; font-size: 1.125rem; color: var(--ink); text-decoration: none; }
 .top nav { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.95rem; }
@@ -97,7 +97,7 @@ li { margin-bottom: 0.4em; }
 .top nav a:hover { text-decoration: underline; }
 
 /* Hero */
-.hero { padding: 3rem 0 2.5rem; }
+.hero { padding-block: 3rem 2.5rem; }
 .hero h1 { font-size: clamp(2.1rem, 5.2vw, 3.6rem); max-width: 20ch; margin-bottom: 1rem; }
 .hero .lede { font-size: 1.2rem; max-width: 56ch; margin-bottom: 1.5rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin-bottom: 2.5rem; }
@@ -198,7 +198,8 @@ section .intro { max-width: var(--measure); margin-bottom: 2rem; }
   background: var(--yellow); color: var(--ink); cursor: pointer; min-width: 5.5rem;
 }
 .install-cmd button:hover { filter: brightness(0.92); }
-table { border-collapse: collapse; width: 100%; max-width: 900px; margin: 1.5rem 0; font-size: 0.95rem; }
+.table-scroll { overflow-x: auto; max-width: 900px; margin: 1.5rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 th, td { text-align: left; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 th { font-weight: 700; }
 td code { white-space: nowrap; }
@@ -210,8 +211,8 @@ footer { border-top: 1px solid var(--rule); padding: 2rem 0 3rem; font-size: 0.9
 footer p { max-width: var(--measure); }
 
 @media (max-width: 860px) {
-  .demo { grid-template-columns: 1fr; padding: 1rem; }
-  .mode { grid-template-columns: 1fr; gap: 1rem; }
+  .demo { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
+  .mode { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .sheet { padding: 1.5rem 1.25rem; }
   .top { flex-direction: column; gap: 0.5rem; }
 }
@@ -219,6 +220,8 @@ footer p { max-width: var(--measure); }
   .install-cmd { flex-direction: column; }
   .install-cmd button { padding: 0.6rem; }
   th, td { padding-right: 0.5rem; }
+  .tabs { flex-wrap: wrap; }
+  .tabs button { font-size: 0.75rem; padding-inline: 0.45rem; }
 }
 </style>
 </head>
@@ -461,6 +464,7 @@ railmark paper.pdf --format json -o -</pre>
       <button type="button" id="copy" aria-label="Copy install command">Copy</button>
     </div>
     <p>Every <a href="https://github.com/sjvrensburg/railmark/releases">release</a> ships three artefacts. Each bundles the .NET runtime, the native libraries and the layout model, and can be checked against the release's <code>SHA256SUMS</code>.</p>
+    <div class="table-scroll" role="region" aria-label="Release artefacts" tabindex="0">
     <table>
       <thead><tr><th>Artefact</th><th>Platform</th><th>Notes</th></tr></thead>
       <tbody>
@@ -469,6 +473,7 @@ railmark paper.pdf --format json -o -</pre>
         <tr><td><code>railmark-&lt;version&gt;-win-x64.zip</code></td><td>Windows x64</td><td>Extract and run <code>railmark.exe</code>.</td></tr>
       </tbody>
     </table>
+    </div>
     <details>
       <summary>Linux tarball install</summary>
 <pre>mkdir -p ~/.local/opt ~/.local/bin
