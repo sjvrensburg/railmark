@@ -350,6 +350,12 @@ requirement, editorial conventions for choosing highlight/underline/strikeout/no
 recover from failed quotes — and is the recommended way to drive `--apply-markup` from an agent
 rather than re-deriving the schema from scratch each time.
 
+## Companion tools
+
+- [**railmark-loupe**](https://github.com/sjvrensburg/railmark-loupe) shows the author of a thesis,
+  dissertation or paper which passages may read as AI-written to an examiner, and why. It uses
+  RailMark to write the findings into a copy of the PDF. It sends the text to Anthropic.
+
 ## Run tests
 
 ```bash
